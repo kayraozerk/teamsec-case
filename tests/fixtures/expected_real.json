@@ -1,0 +1,1672 @@
+{
+  "common_customer_ids": 2346,
+  "large_file_estimate_retail": {
+    "body_bytes": 22374391,
+    "bytes_at_227530_groups": 199999921,
+    "bytes_at_9_copies": 201369778,
+    "bytes_at_needed_copies": 223744169,
+    "copies_needed_for_200MiB": 10,
+    "group_order_assumption": "loan groups in first-appearance order of the payment file",
+    "groups_to_reach_200MB_decimal": 227531,
+    "groups_to_reach_200MiB": 240232,
+    "header_bytes": 259,
+    "loan_groups_per_copy": 25430,
+    "nine_copies_reach_200MiB": false
+  },
+  "schema": 1,
+  "types": {
+    "COMMERCIAL": {
+      "files": {
+        "credit": {
+          "bom": false,
+          "bytes": 622742,
+          "columns": {
+            "bsmv_amount": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "81.7972",
+                "max": "2515.43",
+                "max_scale": 2,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 2441,
+                "open_0_1_rate": 0,
+                "stddev_pop": "172.43",
+                "stddev_pop_full": "172.4270620194",
+                "sum": "363179.45"
+              }
+            },
+            "bsmv_rate": {
+              "categorical": {
+                "most_frequent": "5.49",
+                "most_frequent_count": 63,
+                "unique": 101
+              },
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "5.0014",
+                "max": "5.50",
+                "max_scale": 2,
+                "min": "4.50",
+                "negative": 0,
+                "non_integer": 4409,
+                "open_0_1_rate": 0,
+                "stddev_pop": "0.29",
+                "stddev_pop_full": "0.2918159262",
+                "sum": "22206.21"
+              }
+            },
+            "customer_id": {
+              "bad_id": 0,
+              "empty": 0,
+              "kind": "id",
+              "null_pct": "0.0000"
+            },
+            "customer_region_code": {
+              "categorical": {
+                "most_frequent": "REGION_1",
+                "most_frequent_count": 1341,
+                "unique": 77
+              },
+              "empty": 0,
+              "kind": "categorical",
+              "null_pct": "0.0000"
+            },
+            "customer_segment": {
+              "categorical": {
+                "most_frequent": "1",
+                "most_frequent_count": 1332,
+                "unique": 4
+              },
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "2.3500",
+                "max": "4",
+                "max_scale": 0,
+                "min": "1",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "1.11",
+                "stddev_pop_full": "1.1079259903",
+                "sum": "10434"
+              }
+            },
+            "customer_type": {
+              "categorical": {
+                "most_frequent": "T",
+                "most_frequent_count": 2479,
+                "unique": 2
+              },
+              "empty": 0,
+              "kind": "categorical",
+              "null_pct": "0.0000"
+            },
+            "days_past_due": {
+              "categorical": {
+                "most_frequent": "0",
+                "most_frequent_count": 3715,
+                "unique": 107
+              },
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "7.5365",
+                "max": "235",
+                "max_scale": 0,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "19.73",
+                "stddev_pop_full": "19.7252301577",
+                "sum": "33462"
+              }
+            },
+            "default_probability": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "0.1002",
+                "max": "0.7997",
+                "max_scale": 4,
+                "min": "0.0093",
+                "negative": 0,
+                "non_integer": 4440,
+                "open_0_1_rate": 0,
+                "stddev_pop": "0.15",
+                "stddev_pop_full": "0.1494898624",
+                "sum": "444.9650"
+              }
+            },
+            "external_rating": {
+              "categorical": {
+                "most_frequent": "386",
+                "most_frequent_count": 12,
+                "unique": 985
+              },
+              "empty": 182,
+              "kind": "numeric",
+              "null_pct": "4.0991",
+              "numeric": {
+                "avg": "497.3518",
+                "max": "1000",
+                "max_scale": 0,
+                "min": "1",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "288.24",
+                "stddev_pop_full": "288.2423570702",
+                "sum": "2117724"
+              }
+            },
+            "final_maturity_date": {
+              "empty": 0,
+              "formats": {
+                "YYYYMMDD": 4440
+              },
+              "kind": "date",
+              "null_pct": "0.0000",
+              "unparseable": 0
+            },
+            "first_payment_date": {
+              "empty": 0,
+              "formats": {
+                "YYYYMMDD": 4440
+              },
+              "kind": "date",
+              "null_pct": "0.0000",
+              "unparseable": 0
+            },
+            "grace_period_months": {
+              "categorical": {
+                "most_frequent": "0",
+                "most_frequent_count": 4440,
+                "unique": 1
+              },
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "0.0000",
+                "max": "0",
+                "max_scale": 0,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "0.00",
+                "stddev_pop_full": "0.0000000000",
+                "sum": "0"
+              }
+            },
+            "installment_frequency": {
+              "categorical": {
+                "most_frequent": "1",
+                "most_frequent_count": 4440,
+                "unique": 1
+              },
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "1.0000",
+                "max": "1",
+                "max_scale": 0,
+                "min": "1",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "0.00",
+                "stddev_pop_full": "0.0000000000",
+                "sum": "4440"
+              }
+            },
+            "internal_credit_rating": {
+              "categorical": {
+                "most_frequent": "6",
+                "most_frequent_count": 338,
+                "unique": 20
+              },
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "8.2811",
+                "max": "20",
+                "max_scale": 0,
+                "min": "1",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "5.05",
+                "stddev_pop_full": "5.0508943729",
+                "sum": "36768"
+              }
+            },
+            "internal_rating": {
+              "categorical": {
+                "most_frequent": "13",
+                "most_frequent_count": 323,
+                "unique": 15
+              },
+              "empty": 40,
+              "kind": "numeric",
+              "null_pct": "0.9009",
+              "numeric": {
+                "avg": "8.0666",
+                "max": "15",
+                "max_scale": 0,
+                "min": "1",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "4.32",
+                "stddev_pop_full": "4.3244413424",
+                "sum": "35493"
+              }
+            },
+            "kkdf_amount": {
+              "categorical": {
+                "most_frequent": "0",
+                "most_frequent_count": 3781,
+                "unique": 656
+              },
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "41.3944",
+                "max": "2786.67",
+                "max_scale": 2,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 650,
+                "open_0_1_rate": 0,
+                "stddev_pop": "154.70",
+                "stddev_pop_full": "154.7027790828",
+                "sum": "183791.13"
+              }
+            },
+            "kkdf_rate": {
+              "categorical": {
+                "most_frequent": "0",
+                "most_frequent_count": 3691,
+                "unique": 270
+              },
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "2.5249",
+                "max": "16.50",
+                "max_scale": 2,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 740,
+                "open_0_1_rate": 0,
+                "stddev_pop": "5.62",
+                "stddev_pop_full": "5.6154784794",
+                "sum": "11210.65"
+              }
+            },
+            "loan_account_number": {
+              "bad_id": 0,
+              "empty": 0,
+              "kind": "id",
+              "null_pct": "0.0000"
+            },
+            "loan_closing_date": {
+              "empty": 4440,
+              "formats": {},
+              "kind": "date",
+              "null_pct": "100.0000",
+              "unparseable": 0
+            },
+            "loan_product_type": {
+              "categorical": {
+                "most_frequent": "4",
+                "most_frequent_count": 4440,
+                "unique": 1
+              },
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "4.0000",
+                "max": "4",
+                "max_scale": 0,
+                "min": "4",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "0.00",
+                "stddev_pop_full": "0.0000000000",
+                "sum": "17760"
+              }
+            },
+            "loan_start_date": {
+              "empty": 0,
+              "formats": {
+                "YYYYMMDD": 4440
+              },
+              "kind": "date",
+              "null_pct": "0.0000",
+              "unparseable": 0
+            },
+            "loan_status_code": {
+              "categorical": {
+                "most_frequent": "A",
+                "most_frequent_count": 4440,
+                "unique": 1
+              },
+              "empty": 0,
+              "kind": "categorical",
+              "null_pct": "0.0000"
+            },
+            "loan_status_flag": {
+              "categorical": {
+                "most_frequent": "A",
+                "most_frequent_count": 4440,
+                "unique": 1
+              },
+              "empty": 0,
+              "kind": "categorical",
+              "null_pct": "0.0000"
+            },
+            "nominal_interest_rate": {
+              "categorical": {
+                "most_frequent": "0",
+                "most_frequent_count": 1970,
+                "unique": 537
+              },
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "2.2102",
+                "max": "8.03",
+                "max_scale": 2,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 2442,
+                "open_0_1_rate": 0,
+                "stddev_pop": "2.30",
+                "stddev_pop_full": "2.3016964022",
+                "sum": "9813.35"
+              }
+            },
+            "original_loan_amount": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "107259.4797",
+                "max": "1636990",
+                "max_scale": 0,
+                "min": "650",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "144401.70",
+                "stddev_pop_full": "144401.7034783681",
+                "sum": "476232090"
+              }
+            },
+            "outstanding_installment_count": {
+              "categorical": {
+                "most_frequent": "1",
+                "most_frequent_count": 967,
+                "unique": 13
+              },
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "4.3486",
+                "max": "12",
+                "max_scale": 0,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "3.92",
+                "stddev_pop_full": "3.9211338879",
+                "sum": "19308"
+              }
+            },
+            "outstanding_principal_balance": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "96840.2703",
+                "max": "1498990",
+                "max_scale": 0,
+                "min": "710",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "134989.96",
+                "stddev_pop_full": "134989.9606589717",
+                "sum": "429970800"
+              }
+            },
+            "paid_installment_count": {
+              "categorical": {
+                "most_frequent": "0",
+                "most_frequent_count": 3022,
+                "unique": 8
+              },
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "0.6014",
+                "max": "9",
+                "max_scale": 0,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "1.05",
+                "stddev_pop_full": "1.0451940520",
+                "sum": "2670"
+              }
+            },
+            "risk_class": {
+              "categorical": {
+                "most_frequent": "1",
+                "most_frequent_count": 3330,
+                "unique": 3
+              },
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "1.3000",
+                "max": "3",
+                "max_scale": 0,
+                "min": "1",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "0.56",
+                "stddev_pop_full": "0.5567764363",
+                "sum": "5772"
+              }
+            },
+            "sector_code": {
+              "categorical": {
+                "most_frequent": "4",
+                "most_frequent_count": 1110,
+                "unique": 11
+              },
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "10.1682",
+                "max": "19",
+                "max_scale": 0,
+                "min": "1",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "5.67",
+                "stddev_pop_full": "5.6666664473",
+                "sum": "45147"
+              }
+            },
+            "total_installment_count": {
+              "categorical": {
+                "most_frequent": "1",
+                "most_frequent_count": 987,
+                "unique": 16
+              },
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "5.1464",
+                "max": "19",
+                "max_scale": 0,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "4.78",
+                "stddev_pop_full": "4.7787735041",
+                "sum": "22850"
+              }
+            },
+            "total_interest_amount": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "1638.1508",
+                "max": "54126.02",
+                "max_scale": 2,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 2437,
+                "open_0_1_rate": 0,
+                "stddev_pop": "3466.72",
+                "stddev_pop_full": "3466.7217596072",
+                "sum": "7273389.64"
+              }
+            }
+          },
+          "crlf": true,
+          "crlf_lines": 4441,
+          "delimiter": ";",
+          "empty_rows": 0,
+          "header": [
+            "loan_account_number",
+            "customer_type",
+            "customer_id",
+            "loan_product_type",
+            "loan_status_code",
+            "loan_status_flag",
+            "days_past_due",
+            "final_maturity_date",
+            "total_installment_count",
+            "outstanding_installment_count",
+            "paid_installment_count",
+            "first_payment_date",
+            "original_loan_amount",
+            "outstanding_principal_balance",
+            "nominal_interest_rate",
+            "total_interest_amount",
+            "kkdf_rate",
+            "kkdf_amount",
+            "bsmv_rate",
+            "bsmv_amount",
+            "grace_period_months",
+            "installment_frequency",
+            "loan_start_date",
+            "loan_closing_date",
+            "customer_region_code",
+            "sector_code",
+            "internal_credit_rating",
+            "default_probability",
+            "risk_class",
+            "customer_segment",
+            "internal_rating",
+            "external_rating"
+          ],
+          "lf_only_lines": 0,
+          "max_line_bytes": 578,
+          "pattern_counts": {
+            "DD.MM.YYYY": 0,
+            "Kapali": 0,
+            "Paid": 0,
+            "bps": 0,
+            "percent_sign": 0
+          },
+          "rows": 4440,
+          "wrong_width_rows": 0
+        },
+        "payment": {
+          "bom": false,
+          "bytes": 1935516,
+          "columns": {
+            "actual_payment_date": {
+              "empty": 21553,
+              "formats": {
+                "YYYYMMDD": 3517
+              },
+              "kind": "date",
+              "null_pct": "85.9713",
+              "unparseable": 0
+            },
+            "bsmv_component": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "169.1581",
+                "max": "4301.28",
+                "max_scale": 2,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 21293,
+                "open_0_1_rate": 0,
+                "stddev_pop": "268.83",
+                "stddev_pop_full": "268.8321501675",
+                "sum": "4240794.29"
+              }
+            },
+            "installment_amount": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "22614.8963",
+                "max": "436620",
+                "max_scale": 0,
+                "min": "100",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "30258.52",
+                "stddev_pop_full": "30258.5168219870",
+                "sum": "566955450"
+              }
+            },
+            "installment_number": {
+              "categorical": {
+                "most_frequent": "1",
+                "most_frequent_count": 4440,
+                "unique": 18
+              },
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "5.3198",
+                "max": "18",
+                "max_scale": 0,
+                "min": "1",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "3.48",
+                "stddev_pop_full": "3.4787249384",
+                "sum": "133367"
+              }
+            },
+            "installment_status": {
+              "categorical": {
+                "most_frequent": "A",
+                "most_frequent_count": 21553,
+                "unique": 2
+              },
+              "empty": 0,
+              "kind": "categorical",
+              "null_pct": "0.0000"
+            },
+            "interest_component": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "3377.4458",
+                "max": "107097.25",
+                "max_scale": 2,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 21295,
+                "open_0_1_rate": 0,
+                "stddev_pop": "5390.58",
+                "stddev_pop_full": "5390.5816075396",
+                "sum": "84672565.44"
+              }
+            },
+            "kkdf_component": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "97.6736",
+                "max": "3510.25",
+                "max_scale": 2,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 6591,
+                "open_0_1_rate": 0,
+                "stddev_pop": "267.67",
+                "stddev_pop_full": "267.6724542531",
+                "sum": "2448676.87"
+              }
+            },
+            "loan_account_number": {
+              "bad_id": 0,
+              "empty": 0,
+              "kind": "id",
+              "null_pct": "0.0000"
+            },
+            "principal_component": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "18996.7774",
+                "max": "411590",
+                "max_scale": 0,
+                "min": "60",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "26705.85",
+                "stddev_pop_full": "26705.8451994322",
+                "sum": "476249210"
+              }
+            },
+            "remaining_bsmv": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "130.1605",
+                "max": "4194.11",
+                "max_scale": 2,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 17929,
+                "open_0_1_rate": 0,
+                "stddev_pop": "243.32",
+                "stddev_pop_full": "243.3208236574",
+                "sum": "3263124.58"
+              }
+            },
+            "remaining_interest": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "2604.7661",
+                "max": "87955.43",
+                "max_scale": 2,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 17956,
+                "open_0_1_rate": 0,
+                "stddev_pop": "4894.11",
+                "stddev_pop_full": "4894.1056916708",
+                "sum": "65301486.15"
+              }
+            },
+            "remaining_kkdf": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "70.2167",
+                "max": "3185.82",
+                "max_scale": 2,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 5438,
+                "open_0_1_rate": 0,
+                "stddev_pop": "217.35",
+                "stddev_pop_full": "217.3515939182",
+                "sum": "1760332.03"
+              }
+            },
+            "remaining_principal": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "17159.4679",
+                "max": "391890",
+                "max_scale": 0,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "27256.16",
+                "stddev_pop_full": "27256.1560518801",
+                "sum": "430187860"
+              }
+            },
+            "scheduled_payment_date": {
+              "empty": 0,
+              "formats": {
+                "YYYY-MM-DD": 25070
+              },
+              "kind": "date",
+              "null_pct": "0.0000",
+              "unparseable": 0
+            }
+          },
+          "crlf": true,
+          "crlf_lines": 25071,
+          "delimiter": ";",
+          "empty_rows": 0,
+          "header": [
+            "loan_account_number",
+            "installment_number",
+            "actual_payment_date",
+            "scheduled_payment_date",
+            "installment_amount",
+            "principal_component",
+            "interest_component",
+            "kkdf_component",
+            "bsmv_component",
+            "installment_status",
+            "remaining_principal",
+            "remaining_interest",
+            "remaining_kkdf",
+            "remaining_bsmv"
+          ],
+          "lf_only_lines": 0,
+          "max_line_bytes": 257,
+          "pattern_counts": {
+            "DD.MM.YYYY": 0,
+            "Kapali": 0,
+            "Paid": 0,
+            "bps": 0,
+            "percent_sign": 0
+          },
+          "rows": 25070,
+          "wrong_width_rows": 0
+        }
+      },
+      "highlights": {
+        "days_past_due_gt_0": 725,
+        "kkdf_rate_eq_0": 3691,
+        "nominal_rate_0_lt_x_le_1": 0,
+        "nominal_rate_eq_0": 1970,
+        "nominal_rate_eq_100": 0,
+        "nominal_rate_gt_100": 0,
+        "nominal_rate_min_nonzero": "1.61",
+        "rating_blank_external": 182,
+        "rating_blank_internal": 40
+      },
+      "installment_status_counts": {
+        "A": 21553,
+        "K": 3517
+      },
+      "loan_status_code_counts": {
+        "A": 4440
+      },
+      "rules": {
+        "D001": 0,
+        "D002": 0,
+        "D005": 0,
+        "D006": 0,
+        "V011": 863,
+        "X005": 0,
+        "X006": 2326,
+        "X007": 2468,
+        "X008": 695,
+        "X009": 4567,
+        "X010": 25042,
+        "X011": 1555,
+        "X012": 0,
+        "X013": 0,
+        "X014": 0,
+        "X015": 0,
+        "X016": 4432,
+        "duplicate_loan_installment_keys": 0,
+        "duplicate_loan_keys": 0,
+        "equal_consecutive_dates_loans": 0,
+        "loans_without_plan": 0,
+        "orphan_payment_loans": 0,
+        "orphan_payment_rows": 0,
+        "paid_before_due": 1091,
+        "principal_component_zero": 0
+      }
+    },
+    "RETAIL": {
+      "files": {
+        "credit": {
+          "bom": false,
+          "bytes": 3828514,
+          "columns": {
+            "bsmv_amount": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "179.1054",
+                "max": "1801.84",
+                "max_scale": 2,
+                "min": "0.09",
+                "negative": 0,
+                "non_integer": 25179,
+                "open_0_1_rate": 0,
+                "stddev_pop": "198.56",
+                "stddev_pop_full": "198.5608404331",
+                "sum": "4554651.43"
+              }
+            },
+            "bsmv_rate": {
+              "categorical": {
+                "most_frequent": "14.56",
+                "most_frequent_count": 110,
+                "unique": 301
+              },
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "14.9984",
+                "max": "16.50",
+                "max_scale": 2,
+                "min": "13.50",
+                "negative": 0,
+                "non_integer": 25179,
+                "open_0_1_rate": 0,
+                "stddev_pop": "0.87",
+                "stddev_pop_full": "0.8656749851",
+                "sum": "381408.07"
+              }
+            },
+            "customer_district_code": {
+              "categorical": {
+                "most_frequent": "DISTRICT_B",
+                "most_frequent_count": 25430,
+                "unique": 1
+              },
+              "empty": 0,
+              "kind": "categorical",
+              "null_pct": "0.0000"
+            },
+            "customer_id": {
+              "bad_id": 0,
+              "empty": 0,
+              "kind": "id",
+              "null_pct": "0.0000"
+            },
+            "customer_province_code": {
+              "categorical": {
+                "most_frequent": "PROVINCE_7",
+                "most_frequent_count": 6341,
+                "unique": 82
+              },
+              "empty": 0,
+              "kind": "categorical",
+              "null_pct": "0.0000"
+            },
+            "customer_type": {
+              "categorical": {
+                "most_frequent": "I",
+                "most_frequent_count": 25430,
+                "unique": 1
+              },
+              "empty": 0,
+              "kind": "categorical",
+              "null_pct": "0.0000"
+            },
+            "days_past_due": {
+              "categorical": {
+                "most_frequent": "0",
+                "most_frequent_count": 25430,
+                "unique": 1
+              },
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "0.0000",
+                "max": "0",
+                "max_scale": 0,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "0.00",
+                "stddev_pop_full": "0.0000000000",
+                "sum": "0"
+              }
+            },
+            "external_rating": {
+              "empty": 182,
+              "kind": "numeric",
+              "null_pct": "0.7157",
+              "numeric": {
+                "avg": "1348.4499",
+                "max": "1900",
+                "max_scale": 0,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "319.58",
+                "stddev_pop_full": "319.5770139726",
+                "sum": "34045662"
+              }
+            },
+            "final_maturity_date": {
+              "empty": 0,
+              "formats": {
+                "YYYYMMDD": 25430
+              },
+              "kind": "date",
+              "null_pct": "0.0000",
+              "unparseable": 0
+            },
+            "first_payment_date": {
+              "empty": 0,
+              "formats": {
+                "YYYYMMDD": 25430
+              },
+              "kind": "date",
+              "null_pct": "0.0000",
+              "unparseable": 0
+            },
+            "grace_period_months": {
+              "categorical": {
+                "most_frequent": "0",
+                "most_frequent_count": 25430,
+                "unique": 1
+              },
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "0.0000",
+                "max": "0",
+                "max_scale": 0,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "0.00",
+                "stddev_pop_full": "0.0000000000",
+                "sum": "0"
+              }
+            },
+            "installment_frequency": {
+              "categorical": {
+                "most_frequent": "1",
+                "most_frequent_count": 25430,
+                "unique": 1
+              },
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "1.0000",
+                "max": "1",
+                "max_scale": 0,
+                "min": "1",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "0.00",
+                "stddev_pop_full": "0.0000000000",
+                "sum": "25430"
+              }
+            },
+            "insurance_included": {
+              "categorical": {
+                "most_frequent": "E",
+                "most_frequent_count": 21099,
+                "unique": 2
+              },
+              "empty": 0,
+              "kind": "categorical",
+              "null_pct": "0.0000"
+            },
+            "internal_rating": {
+              "categorical": {
+                "most_frequent": "1",
+                "most_frequent_count": 1769,
+                "unique": 15
+              },
+              "empty": 172,
+              "kind": "numeric",
+              "null_pct": "0.6764",
+              "numeric": {
+                "avg": "7.9552",
+                "max": "15",
+                "max_scale": 0,
+                "min": "1",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "4.34",
+                "stddev_pop_full": "4.3422420913",
+                "sum": "200932"
+              }
+            },
+            "kkdf_amount": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "178.8141",
+                "max": "1686.00",
+                "max_scale": 2,
+                "min": "0.09",
+                "negative": 0,
+                "non_integer": 25179,
+                "open_0_1_rate": 0,
+                "stddev_pop": "197.78",
+                "stddev_pop_full": "197.7843874438",
+                "sum": "4547243.65"
+              }
+            },
+            "kkdf_rate": {
+              "categorical": {
+                "most_frequent": "15.31",
+                "most_frequent_count": 109,
+                "unique": 301
+              },
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "14.9986",
+                "max": "16.50",
+                "max_scale": 2,
+                "min": "13.50",
+                "negative": 0,
+                "non_integer": 25177,
+                "open_0_1_rate": 0,
+                "stddev_pop": "0.87",
+                "stddev_pop_full": "0.8660092836",
+                "sum": "381415.53"
+              }
+            },
+            "loan_account_number": {
+              "bad_id": 0,
+              "empty": 0,
+              "kind": "id",
+              "null_pct": "0.0000"
+            },
+            "loan_closing_date": {
+              "empty": 25430,
+              "formats": {},
+              "kind": "date",
+              "null_pct": "100.0000",
+              "unparseable": 0
+            },
+            "loan_start_date": {
+              "empty": 0,
+              "formats": {
+                "YYYYMMDD": 25430
+              },
+              "kind": "date",
+              "null_pct": "0.0000",
+              "unparseable": 0
+            },
+            "loan_status_code": {
+              "categorical": {
+                "most_frequent": "A",
+                "most_frequent_count": 25430,
+                "unique": 1
+              },
+              "empty": 0,
+              "kind": "categorical",
+              "null_pct": "0.0000"
+            },
+            "nominal_interest_rate": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "53.9696",
+                "max": "100",
+                "max_scale": 2,
+                "min": "44.21",
+                "negative": 0,
+                "non_integer": 25067,
+                "open_0_1_rate": 0,
+                "stddev_pop": "7.55",
+                "stddev_pop_full": "7.5515131089",
+                "sum": "1372446.10"
+              }
+            },
+            "original_loan_amount": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "65617.7479",
+                "max": "286930",
+                "max_scale": 0,
+                "min": "460",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "52867.16",
+                "stddev_pop_full": "52867.1558526488",
+                "sum": "1668659330"
+              }
+            },
+            "outstanding_installment_count": {
+              "categorical": {
+                "most_frequent": "8",
+                "most_frequent_count": 5953,
+                "unique": 11
+              },
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "6.7801",
+                "max": "10",
+                "max_scale": 0,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "2.12",
+                "stddev_pop_full": "2.1217033992",
+                "sum": "172418"
+              }
+            },
+            "outstanding_principal_balance": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "49058.7928",
+                "max": "245190",
+                "max_scale": 0,
+                "min": "110",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "40649.82",
+                "stddev_pop_full": "40649.8198644388",
+                "sum": "1247565100"
+              }
+            },
+            "paid_installment_count": {
+              "categorical": {
+                "most_frequent": "3",
+                "most_frequent_count": 7556,
+                "unique": 8
+              },
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "2.8334",
+                "max": "7",
+                "max_scale": 0,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "1.48",
+                "stddev_pop_full": "1.4849936039",
+                "sum": "72054"
+              }
+            },
+            "total_installment_count": {
+              "categorical": {
+                "most_frequent": "11",
+                "most_frequent_count": 7136,
+                "unique": 15
+              },
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "10.0961",
+                "max": "17",
+                "max_scale": 0,
+                "min": "2",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "2.47",
+                "stddev_pop_full": "2.4705127442",
+                "sum": "256743"
+              }
+            },
+            "total_interest_amount": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "1192.1601",
+                "max": "12032.81",
+                "max_scale": 2,
+                "min": "0.69",
+                "negative": 0,
+                "non_integer": 25184,
+                "open_0_1_rate": 0,
+                "stddev_pop": "1319.95",
+                "stddev_pop_full": "1319.9514848707",
+                "sum": "30316630.64"
+              }
+            }
+          },
+          "crlf": true,
+          "crlf_lines": 25431,
+          "delimiter": ";",
+          "empty_rows": 0,
+          "header": [
+            "customer_id",
+            "customer_type",
+            "loan_account_number",
+            "loan_status_code",
+            "days_past_due",
+            "final_maturity_date",
+            "total_installment_count",
+            "outstanding_installment_count",
+            "paid_installment_count",
+            "first_payment_date",
+            "original_loan_amount",
+            "outstanding_principal_balance",
+            "nominal_interest_rate",
+            "total_interest_amount",
+            "kkdf_rate",
+            "kkdf_amount",
+            "bsmv_rate",
+            "bsmv_amount",
+            "grace_period_months",
+            "installment_frequency",
+            "loan_start_date",
+            "loan_closing_date",
+            "insurance_included",
+            "customer_district_code",
+            "customer_province_code",
+            "internal_rating",
+            "external_rating"
+          ],
+          "lf_only_lines": 0,
+          "max_line_bytes": 504,
+          "pattern_counts": {
+            "DD.MM.YYYY": 0,
+            "Kapali": 0,
+            "Paid": 0,
+            "bps": 0,
+            "percent_sign": 0
+          },
+          "rows": 25430,
+          "wrong_width_rows": 0
+        },
+        "payment": {
+          "bom": false,
+          "bytes": 22374650,
+          "columns": {
+            "actual_payment_date": {
+              "empty": 185195,
+              "formats": {
+                "YYYYMMDD": 84247
+              },
+              "kind": "date",
+              "null_pct": "68.7328",
+              "unparseable": 0
+            },
+            "bsmv_component": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "276.6007",
+                "max": "2582.35",
+                "max_scale": 2,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 266698,
+                "open_0_1_rate": 0,
+                "stddev_pop": "269.86",
+                "stddev_pop_full": "269.8553744958",
+                "sum": "74527846.24"
+              }
+            },
+            "installment_amount": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "8596.0525",
+                "max": "194660",
+                "max_scale": 0,
+                "min": "30",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "6660.83",
+                "stddev_pop_full": "6660.8306027713",
+                "sum": "2316137570"
+              }
+            },
+            "installment_number": {
+              "categorical": {
+                "most_frequent": "1",
+                "most_frequent_count": 25430,
+                "unique": 16
+              },
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "6.0635",
+                "max": "16",
+                "max_scale": 0,
+                "min": "1",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "3.35",
+                "stddev_pop_full": "3.3527104263",
+                "sum": "1633767"
+              }
+            },
+            "installment_status": {
+              "categorical": {
+                "most_frequent": "A",
+                "most_frequent_count": 185195,
+                "unique": 2
+              },
+              "empty": 0,
+              "kind": "categorical",
+              "null_pct": "0.0000"
+            },
+            "interest_component": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "1843.3652",
+                "max": "18425.47",
+                "max_scale": 2,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 266646,
+                "open_0_1_rate": 0,
+                "stddev_pop": "1798.53",
+                "stddev_pop_full": "1798.5268060481",
+                "sum": "496680012.68"
+              }
+            },
+            "kkdf_component": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "276.3955",
+                "max": "2628.23",
+                "max_scale": 2,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 266747,
+                "open_0_1_rate": 0,
+                "stddev_pop": "269.57",
+                "stddev_pop_full": "269.5705407054",
+                "sum": "74472556.69"
+              }
+            },
+            "loan_account_number": {
+              "bad_id": 0,
+              "empty": 0,
+              "kind": "id",
+              "null_pct": "0.0000"
+            },
+            "principal_component": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "6193.7448",
+                "max": "198450",
+                "max_scale": 0,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "5145.42",
+                "stddev_pop_full": "5145.4222184574",
+                "sum": "1668854980"
+              }
+            },
+            "remaining_bsmv": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "147.3952",
+                "max": "2342.15",
+                "max_scale": 2,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 183368,
+                "open_0_1_rate": 0,
+                "stddev_pop": "199.51",
+                "stddev_pop_full": "199.5054782793",
+                "sum": "39714463.48"
+              }
+            },
+            "remaining_interest": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "982.6914",
+                "max": "15913.86",
+                "max_scale": 2,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 183424,
+                "open_0_1_rate": 0,
+                "stddev_pop": "1330.05",
+                "stddev_pop_full": "1330.0518975652",
+                "sum": "264778324.40"
+              }
+            },
+            "remaining_kkdf": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "147.3906",
+                "max": "2297.01",
+                "max_scale": 2,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 183332,
+                "open_0_1_rate": 0,
+                "stddev_pop": "199.41",
+                "stddev_pop_full": "199.4080867336",
+                "sum": "39713230.53"
+              }
+            },
+            "remaining_principal": {
+              "empty": 0,
+              "kind": "numeric",
+              "null_pct": "0.0000",
+              "numeric": {
+                "avg": "4633.4540",
+                "max": "98410",
+                "max_scale": 0,
+                "min": "0",
+                "negative": 0,
+                "non_integer": 0,
+                "open_0_1_rate": 0,
+                "stddev_pop": "5372.29",
+                "stddev_pop_full": "5372.2921117551",
+                "sum": "1248447100"
+              }
+            },
+            "scheduled_payment_date": {
+              "empty": 0,
+              "formats": {
+                "YYYY-MM-DD": 269442
+              },
+              "kind": "date",
+              "null_pct": "0.0000",
+              "unparseable": 0
+            }
+          },
+          "crlf": true,
+          "crlf_lines": 269443,
+          "delimiter": ";",
+          "empty_rows": 0,
+          "header": [
+            "loan_account_number",
+            "installment_number",
+            "actual_payment_date",
+            "scheduled_payment_date",
+            "installment_amount",
+            "principal_component",
+            "interest_component",
+            "kkdf_component",
+            "bsmv_component",
+            "installment_status",
+            "remaining_principal",
+            "remaining_interest",
+            "remaining_kkdf",
+            "remaining_bsmv"
+          ],
+          "lf_only_lines": 0,
+          "max_line_bytes": 257,
+          "pattern_counts": {
+            "DD.MM.YYYY": 0,
+            "Kapali": 0,
+            "Paid": 0,
+            "bps": 0,
+            "percent_sign": 0
+          },
+          "rows": 269442,
+          "wrong_width_rows": 0
+        }
+      },
+      "highlights": {
+        "days_past_due_gt_0": 0,
+        "kkdf_rate_eq_0": 0,
+        "nominal_rate_0_lt_x_le_1": 0,
+        "nominal_rate_eq_0": 0,
+        "nominal_rate_eq_100": 127,
+        "nominal_rate_gt_100": 0,
+        "nominal_rate_min_nonzero": "44.21",
+        "rating_blank_external": 182,
+        "rating_blank_internal": 172
+      },
+      "installment_status_counts": {
+        "A": 185195,
+        "K": 84247
+      },
+      "loan_status_code_counts": {
+        "A": 25430
+      },
+      "rules": {
+        "D001": 0,
+        "D002": 0,
+        "D005": 0,
+        "D006": 0,
+        "V011": 0,
+        "X005": 0,
+        "X006": 14181,
+        "X007": 16383,
+        "X008": 300,
+        "X009": 16559,
+        "X010": 269417,
+        "X011": 1447,
+        "X012": 1274,
+        "X013": 0,
+        "X014": 0,
+        "X015": 0,
+        "X016": 25363,
+        "duplicate_loan_installment_keys": 0,
+        "duplicate_loan_keys": 0,
+        "equal_consecutive_dates_loans": 48,
+        "loans_without_plan": 0,
+        "orphan_payment_loans": 0,
+        "orphan_payment_rows": 0,
+        "paid_before_due": 36493,
+        "principal_component_zero": 64
+      }
+    }
+  }
+}
