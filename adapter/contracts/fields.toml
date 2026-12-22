@@ -45,7 +45,8 @@ max_unmapped_distinct = 50
 # Category maps. Canonical value = table key; list = accepted spellings.
 # Lookup key of an input cell = NFKC -> trim -> Unicode upper (NOT Turkish-locale upper).
 # NEDEN: default Unicode upper turns "ödendi" into "ÖDENDI" (dotless I), while a Turkish
-# user typing capitals writes "ÖDENDİ"; both spellings are listed so both match.
+# user typing capitals writes "ÖDENDİ". An alias with an I/İ must therefore be listed in
+# both spellings ("Ödendi -> PAID" would be exactly this trap).
 # -------------------------------------------------------------------------------------
 
 [enums.loan_status]
@@ -57,7 +58,9 @@ CLOSED = ["K", "KAPALI", "KAPANDI", "CLOSED", "PAID"]
 # NEDEN: on an INSTALLMENT the same "K" means PAID — that is why maps are per field, not
 # global. Real data: K/A only (K = 87,764 rows across both types).
 OPEN = ["A", "AÇIK", "OPEN", "UNPAID"]
-PAID = ["K", "KAPALI", "PAID", "ÖDENDİ", "ÖDENDI"]
+# NEDEN: "ÖDENDİ"/"ÖDENDI" are not listed: the real data has only K/A, and an unknown value
+# is reported (N009) instead of guessed.
+PAID = ["K", "KAPALI", "PAID"]
 
 [bools.yes_no]
 # NEDEN: real insurance_included is E/H only; EVET/HAYIR/1/0 are cheap, unambiguous extras.

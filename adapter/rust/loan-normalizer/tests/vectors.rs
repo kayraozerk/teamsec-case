@@ -233,12 +233,12 @@ fn preserves_decimal_precision() {
 
 #[test]
 fn normalizes_paid_installment_aliases() {
-    for s in [
-        "K", "k", "Kapalı", "KAPALI", "Paid", "ÖDENDİ", "Ödendi", " K ", "Ｋ",
-    ] {
+    for s in ["K", "k", "Kapalı", "KAPALI", "Paid", " K ", "Ｋ"] {
         check("enum", "installment_status", s, "PAID", "N008");
     }
     check("enum", "installment_status", "PAID", "PAID", "");
+    // ÖDENDİ-family spellings are covered only by normalization_cases.csv, so live-change
+    // a new alias touches fields.toml + that CSV and nothing else.
 }
 
 #[test]
@@ -249,7 +249,8 @@ fn loan_status_k_is_closed() {
 
 #[test]
 fn handles_turkish_casing() {
-    check("enum", "installment_status", "ödendi", "PAID", "N008");
+    // dotted vs dotless I: both spellings must be in the map (AKTIF / AKTİF)
+    check("enum", "loan_status", "AKTİF", "ACTIVE", "N008");
     check("enum", "installment_status", "açık", "OPEN", "N008");
     check("enum", "loan_status", "aktif", "ACTIVE", "N008");
     check("bool", "yes_no", "hayır", "false", "N010");

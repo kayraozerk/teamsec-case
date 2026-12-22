@@ -62,10 +62,10 @@ enum,installment_status,kapalı,PAID,N008
 enum,installment_status,KAPALI,PAID,N008
 enum,installment_status,Paid,PAID,N008
 enum,installment_status,PAID,PAID,
-enum,installment_status,ÖDENDİ,PAID,N008
-enum,installment_status,ödendi,PAID,N008
-enum,installment_status,Ödendi,PAID,N008
-enum,installment_status,ÖDENDİ,PAID,N008
+enum,installment_status,ÖDENDİ,UNKNOWN,N009
+enum,installment_status,ödendi,UNKNOWN,N009
+enum,installment_status,Ödendi,UNKNOWN,N009
+enum,installment_status,ÖDENDİ,UNKNOWN,N009
 enum,installment_status,Açık,OPEN,N008
 enum,installment_status,açık,OPEN,N008
 enum,installment_status, K ,PAID,N008

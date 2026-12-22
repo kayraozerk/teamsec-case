@@ -41,12 +41,12 @@ Header: `field_type,unit_or_map,input,expected,expected_rule` (RFC 4180 quoting,
 - An unknown yes/no value is `N009` with an empty `expected` (a boolean column cannot
   store `UNKNOWN`; the ERROR rejects the snapshot anyway).
 - Category keys are matched after NFKC → trim → **default Unicode upper** (not Turkish
-  locale): `ödendi` → `ÖDENDI`, so the map lists both `ÖDENDİ` and `ÖDENDI`.
+  locale): `aktif` → `AKTIF`, so a map lists both `AKTIF` and `AKTİF`.
 
 ## Common changes
 
 | Request | One-line edit |
 |---|---|
-| "`Ödendi` → PAID" | already in `[enums.installment_status]`; new alias = add a string + one vector row |
+| "`Ödendi` → PAID" | add `"ÖDENDİ", "ÖDENDI"` (both I spellings!) to `PAID` in `[enums.installment_status]` and flip the four `ÖDENDİ`-family vector rows (one is NFD-decomposed) from `UNKNOWN,N009` to `PAID,N008` |
 | "zero-installment loan is an error" | `V011 = "ERROR"` (863 real COMMERCIAL loans would be rejected) |
 | "`2024/01/15` format" | `date_formats` + Rust date branch + vector rows (the `N003` rows flip) |

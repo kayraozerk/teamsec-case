@@ -49,7 +49,7 @@ fn ok<T>(value: T, note: Option<&'static str>) -> Outcome<T> {
 
 /// Category lookup key: NFKC -> trim -> Unicode upper. Same as `adapter/contract.py`.
 /// NEDEN default (not Turkish-locale) upper: both languages agree on it; Turkish spellings
-/// (ÖDENDİ / ÖDENDI) are listed twice in fields.toml instead.
+/// (e.g. AKTIF / AKTİF) are listed twice in fields.toml instead.
 pub fn normalize_key(s: &str) -> String {
     s.nfkc().collect::<String>().trim().to_uppercase()
 }
