@@ -329,6 +329,7 @@ class FieldProfile(models.Model):
     most_frequent_count = models.BigIntegerField(null=True)
     snapshot_version = models.IntegerField()
     computed_at = models.DateTimeField()
+    extra = models.JSONField(default=dict)
 
     objects = TenantScopedManager()
     unscoped = models.Manager()
