@@ -1,0 +1,753 @@
+# =====================================================================================
+# fields.toml — the field contract (plan §3.2). ONE source of truth for Rust, pytest,
+# profiling and the UI: field types, units, category maps and rule severities.
+#
+# Every non-obvious choice
+# has a `# NEDEN:` line above it with the plan rule id or the real-data count behind it.
+# Real-data counts quoted here come from tests/fixtures/expected_real.json (WP02).
+#
+# How to read this file (top to bottom, ~20 min):
+#   [meta]            global formats and limits
+#   [enums.*]         category maps   (keys already in NFKC + trim + Unicode-upper form)
+#   [bools.*]         yes/no maps     (same key form)
+#   [rules]           every rule id from plan §3.5 -> FIX | WARNING | ERROR
+#   [[...credit]] / [[payment]]   one block per real CSV column
+#
+# Field keys:
+#   name      CSV header name (mapping is by NAME, column order does not matter, F007)
+#   column    warehouse column, only when it differs from `name`
+#   type      id | text | int | money | decimal | rate | date | enum | bool
+#   required  false -> empty cell becomes NULL;  true -> empty cell is V001 ERROR
+#   unit      rates only: percent (18.5 -> 0.185) | fraction (0.185 -> 0.185)
+#   map       enum -> a table under [enums], bool -> a table under [bools]
+#   min/max   inclusive bounds as STRINGS (compared as Decimal, never float), checked on
+#             the NORMALIZED value (a percent rate is compared after /100)
+#   min_rule / max_rule   which rule id fires when the bound is broken; its severity is
+#             looked up in [rules], so changing severity stays a one-line edit there
+#   profile   numeric | categorical | date | id   (how /api/profiling treats the field)
+# =====================================================================================
+
+[meta]
+contract_version = 1
+# NEDEN: exactly the three formats the task names; tried as strict regex first, then a
+# calendar check (plan §3.3). 2024/01/15 is not in the task, so it is rejected.
+date_formats = ["%Y%m%d", "%d.%m.%Y", "%Y-%m-%d"]
+money_scale = 2
+# NEDEN: rates are stored as NUMERIC(14,10); 55.47/100 and 1850/10000 fit exactly (§3.3).
+rate_scale = 10
+max_samples_per_rule = 10
+max_samples_total = 200
+# NEDEN: report stays small even for a 200 MiB file (plan §6.1).
+max_sample_value_chars = 200
+max_unmapped_distinct = 50
+
+# -------------------------------------------------------------------------------------
+# Category maps. Canonical value = table key; list = accepted spellings.
+# Lookup key of an input cell = NFKC -> trim -> Unicode upper (NOT Turkish-locale upper).
+# NEDEN: default Unicode upper turns "ödendi" into "ÖDENDI" (dotless I), while a Turkish
+# user typing capitals writes "ÖDENDİ"; both spellings are listed so both match.
+# -------------------------------------------------------------------------------------
+
+[enums.loan_status]
+# NEDEN: on a LOAN, "K" (kapalı) means CLOSED (Codex-B §3.6). Real data: only "A" occurs.
+ACTIVE = ["A", "AÇIK", "AKTIF", "AKTİF", "ACTIVE"]
+CLOSED = ["K", "KAPALI", "KAPANDI", "CLOSED", "PAID"]
+
+[enums.installment_status]
+# NEDEN: on an INSTALLMENT the same "K" means PAID — that is why maps are per field, not
+# global. Real data: K/A only (K = 87,764 rows across both types).
+OPEN = ["A", "AÇIK", "OPEN", "UNPAID"]
+PAID = ["K", "KAPALI", "PAID", "ÖDENDİ", "ÖDENDI"]
+
+[bools.yes_no]
+# NEDEN: real insurance_included is E/H only; EVET/HAYIR/1/0 are cheap, unambiguous extras.
+true = ["E", "EVET", "YES", "TRUE", "1"]
+false = ["H", "HAYIR", "NO", "FALSE", "0"]
+
+# -------------------------------------------------------------------------------------
+# Rules (plan §3.5). Value = "FIX" | "WARNING" | "ERROR", or an inline table with
+# `severity` plus parameters. Principle (§3.4): ERROR only for file/schema, type/parse,
+# sign/range, required field, referential integrity. Plausibility + arithmetic = WARNING.
+# Golden rule: a rule becomes ERROR only while the real dataset loads with zero ERRORs
+# (tests/test_contract.py::test_real_data_zero_error_rules_guard checks this).
+# SYS-* (download/manifest failures, §4.6) are infrastructure FAILED states, not data
+# rules, so they are not listed here.
+# -------------------------------------------------------------------------------------
+
+[rules]
+# --- file / header / row structure (Rust; F002 at the bank/web layer) ---
+F001 = "ERROR"     # empty file or header only
+# NEDEN: 256 MiB hard cap leaves room for the required 200 MiB file (plan §3.7).
+F002 = { severity = "ERROR", max_bytes = 268435456 }
+F003 = "ERROR"     # invalid UTF-8
+F004 = "FIX"       # BOM stripped
+F005 = "ERROR"     # required column missing (also: COMMERCIAL file uploaded as RETAIL)
+F006 = "ERROR"     # same column name twice
+F007 = "FIX"       # different column order -> mapped by name
+F008 = "ERROR"     # row width != header width
+F009 = "ERROR"     # header repeated inside data (concatenated files)
+# NEDEN: a blank line carries no data; skip and count instead of rejecting the snapshot.
+F011 = "WARNING"
+# NEDEN: an extra column must not break the sync; it is ignored and reported.
+F012 = "WARNING"
+# NEDEN: memory guard. Longest real line is 578 bytes, so 64 KiB is far away.
+F013 = { severity = "ERROR", max_record_bytes = 65536 }
+
+# --- value level (Rust) ---
+V001 = "ERROR"     # required value empty
+V002 = { severity = "ERROR", max_length = 64 }   # id: control char or too long
+V004 = "ERROR"     # number unparseable / NaN / Inf / thousands separator
+V005 = "ERROR"     # money negative
+V006 = "ERROR"     # original_loan_amount <= 0
+V007 = "ERROR"     # installment_amount <= 0
+V008 = "ERROR"     # counters negative or fractional
+V009 = "ERROR"     # installment_number < 1
+# NEDEN: 863 real COMMERCIAL loans have total_installment_count = 0 and each still has
+# one plan row; ERROR would reject the real file (live-change #3 flips this one line).
+V011 = "WARNING"
+V014 = "ERROR"     # rating negative (0 is a real value: external_rating min = 0)
+# NEDEN: PostgreSQL NUMERIC(20,2) would round 1.005 silently; we reject instead.
+# Real data: max money scale is 2, so this stays at 0 errors.
+V016 = "ERROR"
+V017 = "ERROR"     # default_probability outside [0, 1]
+V018 = "ERROR"     # rate negative
+# NEDEN: the task sets no upper bound; 127 RETAIL loans are exactly 100% (= 1.0), so
+# only values ABOVE 1 warn, and only as WARNING.
+V019 = "WARNING"
+V020 = "ERROR"     # days_past_due negative
+
+# --- normalization (Rust). FIX = meaning-preserving format change, counted ---
+# NEDEN: N001 is named in plan §3.3 (outer whitespace trim) though not in the §3.5 table.
+N001 = "FIX"       # outer whitespace trimmed
+N002 = "FIX"       # date converted from YYYYMMDD / DD.MM.YYYY to ISO
+N003 = "ERROR"     # date invalid or unsupported format (1.1.2024, 7 digits, slashes)
+N004 = "FIX"       # rate with explicit % -> /100
+N005 = "FIX"       # rate with bps -> /10000
+N006 = "FIX"       # unitless rate in a percent column -> /100
+N008 = "FIX"       # known category alias -> canonical value
+N009 = "ERROR"     # unknown category code (after the optional LLM step), value = UNKNOWN
+N010 = "FIX"       # known yes/no alias -> true/false
+# NEDEN: 0.9 in a percent column is read as 0.9% (never re-guessed as 90%), but flagged.
+# Real data: 0 rows.
+N013 = "WARNING"
+
+# --- date plausibility (Rust) ---
+# NEDEN: plausibility, not structure (§3.4). Measured 0/0, but the rule level follows the
+# principle, not the current count.
+D001 = "WARNING"   # loan_start_date > first_payment_date
+D002 = "WARNING"   # first_payment_date > final_maturity_date
+D005 = "WARNING"   # PAID but actual_payment_date empty
+D006 = "WARNING"   # OPEN but actual_payment_date filled
+
+# --- cross-row / cross-file (SQL on staging; X007-X011, X015 are in-row checks in Rust) ---
+X001 = "ERROR"     # duplicate loan_account_number
+X002 = "ERROR"     # duplicate (loan, installment_number)
+# NEDEN: the task's cross-file rule; zero tolerance — one orphan rejects the snapshot.
+X003 = "ERROR"
+# NEDEN: the task only requires payment -> credit; a loan without plan is reported.
+X004 = "WARNING"
+X005 = "WARNING"   # gap in installment numbers
+# NEDEN: real data 2,326 / 14,181 — arithmetic consistency, so WARNING (§3.4).
+X006 = "WARNING"   # plan row count != total_installment_count
+# NEDEN: real data 2,468 / 16,383; ERROR would reject the real file.
+X007 = "WARNING"   # paid + outstanding != total installments
+X008 = "WARNING"   # outstanding installments > total (real 695 / 300)
+X009 = "WARNING"   # installment_amount < principal_component (real 4,567 / 16,559)
+# NEDEN: 0.01 tolerance is a project choice (one kuruş), documented (Codex-B).
+# Real data: 25,042 / 269,417 rows still differ by more than that.
+X010 = { severity = "WARNING", tolerance = "0.01" }
+X011 = "WARNING"   # remaining principal > original amount (real 1,555 / 1,447)
+X012 = "WARNING"   # first plan date != first_payment_date (real 0 / 1,274)
+X013 = "WARNING"   # last plan date > final maturity
+X014 = "WARNING"   # plan date < loan start
+X015 = "WARNING"   # PAID but a remaining component > 0
+X016 = "WARNING"   # sum of plan principal != original amount (real 4,432 / 25,363)
+
+# --- snapshot level (Python) ---
+# NEDEN: 50% is a design threshold, not a business rule; warns loudly (UI band) instead of
+# rejecting, because a real portfolio can legitimately shrink.
+VOL001 = { severity = "WARNING", drop_ratio = "0.5" }
+
+# =====================================================================================
+# RETAIL credit (27 columns)
+# =====================================================================================
+
+[[retail.credit]]
+name = "customer_id"
+type = "id"
+required = true
+profile = "id"
+
+[[retail.credit]]
+# NEDEN: T/V/I are undocumented codes; kept as-is (text, not enum) — no guessed names,
+# no rejection (plan §3.2).
+name = "customer_type"
+type = "text"
+required = true
+profile = "categorical"
+
+[[retail.credit]]
+name = "loan_account_number"
+type = "id"
+required = true
+profile = "id"
+
+[[retail.credit]]
+name = "loan_status_code"
+column = "loan_status"
+type = "enum"
+map = "loan_status"
+required = true
+profile = "categorical"
+
+[[retail.credit]]
+name = "days_past_due"
+type = "int"
+required = true
+min = "0"
+min_rule = "V020"
+profile = "numeric"
+
+[[retail.credit]]
+name = "final_maturity_date"
+type = "date"
+required = true
+profile = "date"
+
+[[retail.credit]]
+# NEDEN: 0 is allowed here (V011 warns); a negative count is V008.
+name = "total_installment_count"
+type = "int"
+required = true
+min = "0"
+min_rule = "V008"
+profile = "numeric"
+
+[[retail.credit]]
+name = "outstanding_installment_count"
+type = "int"
+required = true
+min = "0"
+min_rule = "V008"
+profile = "numeric"
+
+[[retail.credit]]
+name = "paid_installment_count"
+type = "int"
+required = true
+min = "0"
+min_rule = "V008"
+profile = "numeric"
+
+[[retail.credit]]
+name = "first_payment_date"
+type = "date"
+required = true
+profile = "date"
+
+[[retail.credit]]
+# NEDEN: V006 is "<= 0"; with money scale 2 the smallest positive value is 0.01, so an
+# inclusive min of 0.01 is the same rule without a separate "exclusive" flag.
+name = "original_loan_amount"
+type = "money"
+required = true
+min = "0.01"
+min_rule = "V006"
+profile = "numeric"
+
+[[retail.credit]]
+name = "outstanding_principal_balance"
+type = "money"
+required = true
+min = "0"
+min_rule = "V005"
+profile = "numeric"
+
+[[retail.credit]]
+# NEDEN: percent column (real max 100 = 100%). V018 below 0; V019 warns above 1 (=100%).
+name = "nominal_interest_rate"
+type = "rate"
+unit = "percent"
+required = true
+min = "0"
+min_rule = "V018"
+max = "1"
+max_rule = "V019"
+profile = "numeric"
+
+[[retail.credit]]
+name = "total_interest_amount"
+type = "money"
+required = true
+min = "0"
+min_rule = "V005"
+profile = "numeric"
+
+[[retail.credit]]
+# NEDEN: KKDF/BSMV are tax rates written as percent points (e.g. 15.14); no upper bound
+# in the task, so only the sign is checked.
+name = "kkdf_rate"
+type = "rate"
+unit = "percent"
+required = true
+min = "0"
+min_rule = "V018"
+profile = "numeric"
+
+[[retail.credit]]
+name = "kkdf_amount"
+type = "money"
+required = true
+min = "0"
+min_rule = "V005"
+profile = "numeric"
+
+[[retail.credit]]
+name = "bsmv_rate"
+type = "rate"
+unit = "percent"
+required = true
+min = "0"
+min_rule = "V018"
+profile = "numeric"
+
+[[retail.credit]]
+name = "bsmv_amount"
+type = "money"
+required = true
+min = "0"
+min_rule = "V005"
+profile = "numeric"
+
+[[retail.credit]]
+name = "grace_period_months"
+type = "int"
+required = true
+min = "0"
+min_rule = "V008"
+profile = "numeric"
+
+[[retail.credit]]
+name = "installment_frequency"
+type = "int"
+required = true
+min = "0"
+min_rule = "V008"
+profile = "numeric"
+
+[[retail.credit]]
+name = "loan_start_date"
+type = "date"
+required = true
+profile = "date"
+
+[[retail.credit]]
+# NEDEN: blank in 100% of real rows (open loans have no closing date).
+name = "loan_closing_date"
+type = "date"
+required = false
+profile = "date"
+
+[[retail.credit]]
+name = "insurance_included"
+type = "bool"
+map = "yes_no"
+required = true
+profile = "categorical"
+
+[[retail.credit]]
+name = "customer_district_code"
+type = "text"
+required = true
+profile = "categorical"
+
+[[retail.credit]]
+# NEDEN: PROVINCE_82 etc. are undocumented masked codes; kept as-is (plan §3.2).
+name = "customer_province_code"
+type = "text"
+required = true
+profile = "categorical"
+
+[[retail.credit]]
+# NEDEN: blank in 212 real rows across both types -> optional (else V001 rejects).
+name = "internal_rating"
+type = "int"
+required = false
+min = "0"
+min_rule = "V014"
+profile = "numeric"
+
+[[retail.credit]]
+# NEDEN: blank in 364 real rows -> optional. 0 is a real value (RETAIL min = 0), so min
+# is 0 inclusive and 0 is NOT treated as missing.
+name = "external_rating"
+type = "int"
+required = false
+min = "0"
+min_rule = "V014"
+profile = "numeric"
+
+# =====================================================================================
+# COMMERCIAL credit (32 columns). Shared columns repeat the RETAIL decisions on purpose:
+# each list is complete on its own, so Rust reads one list per (loan_type, kind).
+# =====================================================================================
+
+[[commercial.credit]]
+name = "loan_account_number"
+type = "id"
+required = true
+profile = "id"
+
+[[commercial.credit]]
+# NEDEN: T/V undocumented -> text, kept as-is (plan §3.2).
+name = "customer_type"
+type = "text"
+required = true
+profile = "categorical"
+
+[[commercial.credit]]
+name = "customer_id"
+type = "id"
+required = true
+profile = "id"
+
+[[commercial.credit]]
+# NEDEN: numeric-looking code (only "4" in real data), but it is a product code, not a
+# quantity, and the warehouse column is text.
+name = "loan_product_type"
+type = "text"
+required = true
+profile = "categorical"
+
+[[commercial.credit]]
+name = "loan_status_code"
+column = "loan_status"
+type = "enum"
+map = "loan_status"
+required = true
+profile = "categorical"
+
+[[commercial.credit]]
+# NEDEN: undocumented flag (only "A" in real data); NOT mapped through loan_status because
+# its meaning is unknown — kept as raw text.
+name = "loan_status_flag"
+type = "text"
+required = true
+profile = "categorical"
+
+[[commercial.credit]]
+name = "days_past_due"
+type = "int"
+required = true
+min = "0"
+min_rule = "V020"
+profile = "numeric"
+
+[[commercial.credit]]
+name = "final_maturity_date"
+type = "date"
+required = true
+profile = "date"
+
+[[commercial.credit]]
+name = "total_installment_count"
+type = "int"
+required = true
+min = "0"
+min_rule = "V008"
+profile = "numeric"
+
+[[commercial.credit]]
+name = "outstanding_installment_count"
+type = "int"
+required = true
+min = "0"
+min_rule = "V008"
+profile = "numeric"
+
+[[commercial.credit]]
+name = "paid_installment_count"
+type = "int"
+required = true
+min = "0"
+min_rule = "V008"
+profile = "numeric"
+
+[[commercial.credit]]
+name = "first_payment_date"
+type = "date"
+required = true
+profile = "date"
+
+[[commercial.credit]]
+name = "original_loan_amount"
+type = "money"
+required = true
+min = "0.01"
+min_rule = "V006"
+profile = "numeric"
+
+[[commercial.credit]]
+name = "outstanding_principal_balance"
+type = "money"
+required = true
+min = "0"
+min_rule = "V005"
+profile = "numeric"
+
+[[commercial.credit]]
+# NEDEN: percent column; 1,970 real COMMERCIAL loans have rate 0, so min 0 is inclusive.
+name = "nominal_interest_rate"
+type = "rate"
+unit = "percent"
+required = true
+min = "0"
+min_rule = "V018"
+max = "1"
+max_rule = "V019"
+profile = "numeric"
+
+[[commercial.credit]]
+name = "total_interest_amount"
+type = "money"
+required = true
+min = "0"
+min_rule = "V005"
+profile = "numeric"
+
+[[commercial.credit]]
+# NEDEN: 3,691 real COMMERCIAL loans have kkdf_rate 0 (exempt) -> min 0 inclusive.
+name = "kkdf_rate"
+type = "rate"
+unit = "percent"
+required = true
+min = "0"
+min_rule = "V018"
+profile = "numeric"
+
+[[commercial.credit]]
+name = "kkdf_amount"
+type = "money"
+required = true
+min = "0"
+min_rule = "V005"
+profile = "numeric"
+
+[[commercial.credit]]
+name = "bsmv_rate"
+type = "rate"
+unit = "percent"
+required = true
+min = "0"
+min_rule = "V018"
+profile = "numeric"
+
+[[commercial.credit]]
+name = "bsmv_amount"
+type = "money"
+required = true
+min = "0"
+min_rule = "V005"
+profile = "numeric"
+
+[[commercial.credit]]
+name = "grace_period_months"
+type = "int"
+required = true
+min = "0"
+min_rule = "V008"
+profile = "numeric"
+
+[[commercial.credit]]
+name = "installment_frequency"
+type = "int"
+required = true
+min = "0"
+min_rule = "V008"
+profile = "numeric"
+
+[[commercial.credit]]
+name = "loan_start_date"
+type = "date"
+required = true
+profile = "date"
+
+[[commercial.credit]]
+name = "loan_closing_date"
+type = "date"
+required = false
+profile = "date"
+
+[[commercial.credit]]
+name = "customer_region_code"
+type = "text"
+required = true
+profile = "categorical"
+
+[[commercial.credit]]
+name = "sector_code"
+type = "text"
+required = true
+profile = "categorical"
+
+[[commercial.credit]]
+# NEDEN: a rating, so a negative value is V014 like the other ratings. Warehouse: smallint.
+name = "internal_credit_rating"
+type = "int"
+required = true
+min = "0"
+min_rule = "V014"
+profile = "numeric"
+
+[[commercial.credit]]
+# NEDEN: fraction column (real range 0.0093-0.7997). A probability outside [0,1] is V017.
+name = "default_probability"
+type = "rate"
+unit = "fraction"
+required = true
+min = "0"
+min_rule = "V017"
+max = "1"
+max_rule = "V017"
+profile = "numeric"
+
+[[commercial.credit]]
+# NEDEN: values 1-3 look numeric but are class labels; warehouse column is text.
+name = "risk_class"
+type = "text"
+required = true
+profile = "categorical"
+
+[[commercial.credit]]
+# NEDEN: values 1-4 are segment labels, not quantities; warehouse column is text.
+name = "customer_segment"
+type = "text"
+required = true
+profile = "categorical"
+
+[[commercial.credit]]
+name = "internal_rating"
+type = "int"
+required = false
+min = "0"
+min_rule = "V014"
+profile = "numeric"
+
+[[commercial.credit]]
+name = "external_rating"
+type = "int"
+required = false
+min = "0"
+min_rule = "V014"
+profile = "numeric"
+
+# =====================================================================================
+# Payment plan (14 columns) — the SAME header in both loan types, so one shared list.
+# =====================================================================================
+
+[[payment]]
+name = "loan_account_number"
+type = "id"
+required = true
+profile = "id"
+
+[[payment]]
+name = "installment_number"
+type = "int"
+required = true
+min = "1"
+min_rule = "V009"
+profile = "numeric"
+
+[[payment]]
+# NEDEN: empty until the installment is paid (68.7% RETAIL / 86.0% COMMERCIAL blank).
+name = "actual_payment_date"
+type = "date"
+required = false
+profile = "date"
+
+[[payment]]
+name = "scheduled_payment_date"
+type = "date"
+required = true
+profile = "date"
+
+[[payment]]
+name = "installment_amount"
+type = "money"
+required = true
+min = "0.01"
+min_rule = "V007"
+profile = "numeric"
+
+[[payment]]
+# NEDEN: 64 real RETAIL rows have principal_component 0, so components allow 0.
+name = "principal_component"
+type = "money"
+required = true
+min = "0"
+min_rule = "V005"
+profile = "numeric"
+
+[[payment]]
+name = "interest_component"
+type = "money"
+required = true
+min = "0"
+min_rule = "V005"
+profile = "numeric"
+
+[[payment]]
+name = "kkdf_component"
+type = "money"
+required = true
+min = "0"
+min_rule = "V005"
+profile = "numeric"
+
+[[payment]]
+name = "bsmv_component"
+type = "money"
+required = true
+min = "0"
+min_rule = "V005"
+profile = "numeric"
+
+[[payment]]
+name = "installment_status"
+type = "enum"
+map = "installment_status"
+required = true
+profile = "categorical"
+
+[[payment]]
+name = "remaining_principal"
+type = "money"
+required = true
+min = "0"
+min_rule = "V005"
+profile = "numeric"
+
+[[payment]]
+name = "remaining_interest"
+type = "money"
+required = true
+min = "0"
+min_rule = "V005"
+profile = "numeric"
+
+[[payment]]
+name = "remaining_kkdf"
+type = "money"
+required = true
+min = "0"
+min_rule = "V005"
+profile = "numeric"
+
+[[payment]]
+name = "remaining_bsmv"
+type = "money"
+required = true
+min = "0"
+min_rule = "V005"
+profile = "numeric"

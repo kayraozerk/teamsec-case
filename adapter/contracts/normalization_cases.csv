@@ -1,0 +1,103 @@
+field_type,unit_or_map,input,expected,expected_rule
+date,,20240115,2024-01-15,N002
+date,,15.01.2024,2024-01-15,N002
+date,,2024-01-15,2024-01-15,
+date,,20240229,2024-02-29,N002
+date,,2024-02-29,2024-02-29,
+date,,20230229,,N003
+date,,20240230,,N003
+date,,20241301,,N003
+date,,31.04.2024,,N003
+date,,1.1.2024,,N003
+date,,2024115,,N003
+date,,2024/01/15,,N003
+date,,15/01/2024,,N003
+date,,2024-1-5,,N003
+date,,00000000,,N003
+date,, 20240115 ,2024-01-15,N002
+date,,,,
+rate,percent,18.5%,0.185,N004
+rate,fraction,18.5%,0.185,N004
+rate,percent,18.5 %,0.185,N004
+rate,percent,1850 bps,0.185,N005
+rate,percent,1850bps,0.185,N005
+rate,percent,1850 BPS,0.185,N005
+rate,fraction,1850 bps,0.185,N005
+rate,fraction,0.185,0.185,
+rate,fraction,0.0093,0.0093,
+rate,percent,55.47,0.5547,N006
+rate,percent,15.14,0.1514,N006
+rate,percent,100,1,N006
+rate,percent,0,0,N006
+rate,percent,0.9,0.009,N013
+rate,percent,0.185,0.00185,N013
+rate,percent,-5,,V018
+rate,fraction,-0.1,,V018
+rate,percent,NaN,,V004
+rate,percent,inf,,V004
+rate,percent,"1,234.5",,V004
+rate,percent,"18,5",,V004
+rate,percent,%18.5,,V004
+rate,percent,1e-2,,V004
+rate,percent,abc,,V004
+rate,percent, 55.47 ,0.5547,N006
+rate,percent,,,
+money,,98940,98940.00,
+money,,785.08,785.08,
+money,,785.1,785.10,
+money,,0,0.00,
+money,, 785.08 ,785.08,N001
+money,,1.005,,V016
+money,,1.000,,V016
+money,,-5,,V005
+money,,"1,000",,V004
+money,,"1.000,50",,V004
+money,,NaN,,V004
+money,,1e3,,V004
+enum,installment_status,K,PAID,N008
+enum,installment_status,A,OPEN,N008
+enum,installment_status,k,PAID,N008
+enum,installment_status,Kapalı,PAID,N008
+enum,installment_status,kapalı,PAID,N008
+enum,installment_status,KAPALI,PAID,N008
+enum,installment_status,Paid,PAID,N008
+enum,installment_status,PAID,PAID,
+enum,installment_status,ÖDENDİ,PAID,N008
+enum,installment_status,ödendi,PAID,N008
+enum,installment_status,Ödendi,PAID,N008
+enum,installment_status,ÖDENDİ,PAID,N008
+enum,installment_status,Açık,OPEN,N008
+enum,installment_status,açık,OPEN,N008
+enum,installment_status, K ,PAID,N008
+enum,installment_status,Ｋ,PAID,N008
+enum,installment_status,XYZ,UNKNOWN,N009
+enum,installment_status,,,
+enum,loan_status,K,CLOSED,N008
+enum,loan_status,A,ACTIVE,N008
+enum,loan_status,Kapalı,CLOSED,N008
+enum,loan_status,aktif,ACTIVE,N008
+enum,loan_status,AKTİF,ACTIVE,N008
+enum,loan_status,Açık,ACTIVE,N008
+enum,loan_status,Paid,CLOSED,N008
+enum,loan_status,CLOSED,CLOSED,
+enum,loan_status,ÖDENDİ,UNKNOWN,N009
+enum,loan_status,XYZ,UNKNOWN,N009
+bool,yes_no,E,true,N010
+bool,yes_no,H,false,N010
+bool,yes_no,Evet,true,N010
+bool,yes_no,hayır,false,N010
+bool,yes_no,HAYIR,false,N010
+bool,yes_no,hayir,false,N010
+bool,yes_no,e,true,N010
+bool,yes_no,1,true,N010
+bool,yes_no,true,true,
+bool,yes_no,X,,N009
+int,,12,12,
+int,, 7 ,7,N001
+int,,abc,,V004
+id,,LOAN_000001,LOAN_000001,
+id,, LOAN_000001 ,LOAN_000001,N001
+id,,LOANX,,V002
+id,,LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL,,V002
+text,,PROVINCE_82,PROVINCE_82,
+text,, REGION_1 ,REGION_1,N001
