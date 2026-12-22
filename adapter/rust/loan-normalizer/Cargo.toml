@@ -1,0 +1,12 @@
+[package]
+name = "loan-normalizer"
+version = "0.1.0"
+edition = "2021"
+description = "Streaming CSV parser/normalizer/validator for TeamSec loan snapshots"
+publish = false
+
+[dependencies]
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

@@ -1,0 +1,46 @@
+[project]
+name = "teamsec-adapter"
+version = "0.1.0"
+description = "Multi-tenant financial data integration adapter (Django + Rust + PostgreSQL)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "django>=5.2,<5.3",
+    "djangorestframework>=3.15",
+    "psycopg[binary]>=3.2",
+    "httpx>=0.27",
+    "gunicorn>=23",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-django>=4.9",
+    "pytest-socket>=0.7",
+    "ruff>=0.8",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["adapter/rust", "**/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "DJ"]
+ignore = ["S101"]  # assert is how pytest works
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106"]  # fake secrets in tests are fine
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+testpaths = ["tests"]
+# NEDEN --disable-socket: test-fast must not depend on the network (plan §10.3).
+# PostgreSQL is unaffected (libpq opens its socket in C, not via Python's socket module);
+# localhost is allowed for live_server-based tests, nothing else.
+addopts = "-ra --strict-markers --disable-socket --allow-unix-socket --allow-hosts=127.0.0.1,localhost,::1"
+markers = [
+    "slow: long-running tests (200 MiB files)",
+    "realdata: needs the masked TeamSec CSVs under data/raw/ (skipped if absent)",
+    "perf: performance measurements",
+    "rls: PostgreSQL row level security tests (P1)",
+]

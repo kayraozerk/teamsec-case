@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python lint + tests (PostgreSQL 16)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: teamsec
+          POSTGRES_USER: app_owner
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U app_owner -d teamsec"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      SECRET_KEY: ci-only-not-a-secret
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: teamsec
+      POSTGRES_USER: app_owner
+      POSTGRES_PASSWORD: ci-only-password
+      LOAN_NORMALIZER_BIN: adapter/rust/loan-normalizer/target/release/loan-normalizer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.13.15"
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: adapter/rust/loan-normalizer
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - name: Build loan-normalizer
+        run: cargo build --release --locked
+        working-directory: adapter/rust/loan-normalizer
+      - name: pytest (fast, offline; realdata is skipped in CI — the data is not in the repo)
+        run: uv run pytest -m "not slow and not realdata and not perf" -q
+
+  rust:
+    name: Rust fmt + clippy + test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: adapter/rust/loan-normalizer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: adapter/rust/loan-normalizer
+      - run: cargo fmt --check
+      - run: cargo clippy --locked -- -D warnings
+      - run: cargo test --locked
