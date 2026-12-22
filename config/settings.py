@@ -30,6 +30,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "api.errors.RequestIdMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -88,10 +89,15 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
-    # Authentication classes are added in WP08 (API key + session). Until then every
-    # non-health endpoint simply does not exist.
-    "DEFAULT_AUTHENTICATION_CLASSES": [],
-    "DEFAULT_PERMISSION_CLASSES": [],
+    # NEDEN ApiKeyAuthentication FIRST: DRF takes the 401 `WWW-Authenticate` header from the
+    # first class; session auth has none and would turn "no credential" into 403.
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "api.auth.ApiKeyAuthentication",
+        "api.auth.TenantSessionAuthentication",
+    ],
+    # NEDEN secure by default: a new view without explicit permissions still requires a tenant.
+    "DEFAULT_PERMISSION_CLASSES": ["api.auth.HasTenant"],
+    "EXCEPTION_HANDLER": "api.errors.exception_handler",
     "UNAUTHENTICATED_USER": None,
 }
 
@@ -104,6 +110,13 @@ FIELDS_CONTRACT = BASE_DIR / "adapter" / "contracts" / "fields.toml"
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "filters": {"redact": {"()": "api.logfilters.RedactSecretsFilter"}},
+    # NEDEN the filter sits on the handler: every record, from any logger, passes it.
+    "handlers": {"console": {"class": "logging.StreamHandler", "filters": ["redact"]}},
     "root": {"handlers": ["console"], "level": env("LOG_LEVEL", "INFO")},
+    # NEDEN: Django's own loggers have default handlers that would bypass the redact filter.
+    "loggers": {
+        "django": {"handlers": ["console"], "level": "INFO", "propagate": False},
+        "django.server": {"handlers": ["console"], "level": "INFO", "propagate": False},
+    },
 }

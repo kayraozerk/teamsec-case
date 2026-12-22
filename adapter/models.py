@@ -8,8 +8,9 @@ Two groups, deliberately different:
   `RunSQL` migration (0002) so the composite PK/FK is visible line by line. The models
   below only describe the columns so the API can *read* them through the ORM.
 
-NEDEN no TenantManager here: tenancy enforcement is WP08 (plan §5.1 L3). Adding half of it
-now would be harder to defend than adding it once.
+NEDEN `objects = TenantScopedManager()` on every tenant-owned model (plan §5.1 L3): `objects`
+raises unless you say `.for_tenant(t)`; `unscoped` is the explicit escape hatch for the worker
+and tests. `objects` is declared first so it is also Django's default manager.
 """
 
 import uuid
@@ -17,6 +18,8 @@ import uuid
 from django.conf import settings
 from django.db import models
 from django.db.models import CompositePrimaryKey, Q
+
+from adapter.tenancy import TenantScopedManager
 
 LOAN_TYPES = ["RETAIL", "COMMERCIAL"]
 
@@ -113,6 +116,9 @@ class SyncJob(models.Model):
     started_at = models.DateTimeField(null=True, blank=True)
     finished_at = models.DateTimeField(null=True, blank=True)
 
+    objects = TenantScopedManager()
+    unscoped = models.Manager()
+
     class Meta:
         db_table = "ctl_sync_job"
         constraints = [
@@ -169,6 +175,9 @@ class DatasetState(models.Model):
     # allowed attempt is stored, not kept in memory (plan §4.3).
     next_retry_at = models.DateTimeField(null=True, blank=True)
 
+    objects = TenantScopedManager()
+    unscoped = models.Manager()
+
     class Meta:
         db_table = "ctl_dataset_state"
         constraints = [
@@ -189,6 +198,9 @@ class ValidationSummary(models.Model):
     file = models.TextField()
     count = models.BigIntegerField()
     samples = models.JSONField(default=list)  # bounded list (≤10) enforced by the loader
+
+    objects = TenantScopedManager()
+    unscoped = models.Manager()
 
     class Meta:
         db_table = "ctl_validation_summary"
@@ -263,6 +275,9 @@ class FactLoan(models.Model):
     batch_job_id = models.UUIDField()
     source_version = models.IntegerField()
 
+    objects = TenantScopedManager()
+    unscoped = models.Manager()
+
     class Meta:
         db_table = "dw_fact_loan"
         managed = False
@@ -286,6 +301,9 @@ class FactInstallment(models.Model):
     remaining_interest = _money()
     remaining_kkdf = _money()
     remaining_bsmv = _money()
+
+    objects = TenantScopedManager()
+    unscoped = models.Manager()
 
     class Meta:
         db_table = "dw_fact_installment"
@@ -311,6 +329,9 @@ class FieldProfile(models.Model):
     most_frequent_count = models.BigIntegerField(null=True)
     snapshot_version = models.IntegerField()
     computed_at = models.DateTimeField()
+
+    objects = TenantScopedManager()
+    unscoped = models.Manager()
 
     class Meta:
         db_table = "dw_field_profile"

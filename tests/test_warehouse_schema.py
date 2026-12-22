@@ -172,12 +172,12 @@ def test_composite_pk_models_read_back():
     from adapter.models import DatasetState, FactLoan
 
     _insert_loan("BANK002", loan="LOAN_9")
-    loan = FactLoan.objects.get(
+    loan = FactLoan.unscoped.get(
         tenant_id="BANK002", loan_type="RETAIL", loan_account_number="LOAN_9"
     )
     assert loan.pk == ("BANK002", "RETAIL", "LOAN_9")
     assert str(loan.original_loan_amount) == "1000.50"
-    assert DatasetState.objects.count() == 6
+    assert DatasetState.unscoped.count() == 6
 
 
 def test_app_role_is_not_superuser(monkeypatch):

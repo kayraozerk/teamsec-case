@@ -32,7 +32,8 @@ ignore = ["S101"]  # assert is how pytest works
 "tests/**" = ["S105", "S106"]  # fake secrets in tests are fine
 # NEDEN: the warehouse mirrors SQL NULL semantics (plan §4.5): a missing optional text value
 # is NULL, not ''. Models are data carriers; a __str__ would be dead code.
-"adapter/models.py" = ["DJ001", "DJ008"]
+# DJ012: ruff mistakes `unscoped = models.Manager()` for a field and wants it above `objects`.
+"adapter/models.py" = ["DJ001", "DJ008", "DJ012"]
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings"
