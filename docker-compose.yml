@@ -33,7 +33,9 @@ services:
 
   migrate:
     <<: *app
-    command: ["python", "manage.py", "migrate", "--noinput"]
+    # NEDEN migrate runs as the owner (POSTGRES_USER); bootstrap_roles then creates/refreshes
+    # app_rw and its grants on the tables that migrate just created.
+    command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py bootstrap_roles"]
     depends_on:
       db:
         condition: service_healthy
@@ -57,6 +59,10 @@ services:
 
   web:
     <<: *app
+    environment:
+      <<: *app-env
+      APP_DB_USER: app_rw
+      APP_DB_PASSWORD: ${APP_RW_PASSWORD:?set APP_RW_PASSWORD in .env}
     command: ["gunicorn", "config.wsgi", "--bind", "0.0.0.0:8000", "--timeout", "300"]
     ports:
       - "127.0.0.1:8000:8000"
@@ -73,6 +79,10 @@ services:
 
   worker:
     <<: *app
+    environment:
+      <<: *app-env
+      APP_DB_USER: app_rw
+      APP_DB_PASSWORD: ${APP_RW_PASSWORD:?set APP_RW_PASSWORD in .env}
     command: ["python", "manage.py", "sync_worker", "--interval", "30"]
     depends_on:
       migrate:

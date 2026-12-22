@@ -67,8 +67,11 @@ DATABASES = {
         "HOST": env("POSTGRES_HOST", "localhost"),
         "PORT": env("POSTGRES_PORT", "5432"),
         "NAME": env("POSTGRES_DB", "teamsec"),
-        "USER": env("POSTGRES_USER", "app_owner"),
-        "PASSWORD": env("POSTGRES_PASSWORD", ""),
+        # NEDEN two identities (plan §5.1 L6): `POSTGRES_USER` (app_owner) owns the tables and
+        # runs migrations. web/worker set APP_DB_USER/APP_DB_PASSWORD (app_rw: no superuser,
+        # no table ownership). Unset (local dev, CI, migrate container) = the owner is used.
+        "USER": env("APP_DB_USER") or env("POSTGRES_USER", "app_owner"),
+        "PASSWORD": env("APP_DB_PASSWORD") or env("POSTGRES_PASSWORD", ""),
         "CONN_MAX_AGE": env_int("CONN_MAX_AGE", 0),
     }
 }
