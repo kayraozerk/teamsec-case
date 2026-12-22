@@ -1,0 +1,32 @@
+# --- Data: real (masked) CSVs and the task document are NEVER committed ---
+data/raw/
+data/generated/
+*.csv
+!tests/fixtures/synthetic/**/*.csv
+!adapter/contracts/*.csv
+*.docx
+
+# --- Secrets ---
+.env
+.local/
+
+# --- Python ---
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+staticfiles/
+
+# --- Rust ---
+target/
+
+# --- OS / editors ---
+.DS_Store
+.idea/
+.vscode/
+
+# --- Bank simulator storage ---
+bank_storage/
