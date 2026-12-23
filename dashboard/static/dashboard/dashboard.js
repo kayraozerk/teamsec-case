@@ -10,14 +10,16 @@ function jobIsActive() {
   return jobCard.querySelector("[data-active=true]") !== null;
 }
 
-function filesChosen() {
-  return uploadForm !== null && [...uploadForm.querySelectorAll("[type=file]")].some((i) => i.files.length);
+// NEDEN not location.reload(): if this page is the answer to a POST (an upload that failed), a
+// reload sends that POST again and would publish the files without a click. This is always a GET.
+function openPageAgain() {
+  location.replace(location.pathname + location.search);
 }
 
 async function refreshJob() {
   try {
     const response = await fetch(jobCard.dataset.url);
-    if (response.redirected) return location.reload(); // logged out meanwhile: show the login page
+    if (response.redirected) return openPageAgain(); // logged out meanwhile: show the login page
     if (response.ok) {
       const html = await response.text();
       // NEDEN only when it changed: screen readers read the card aloud on every change.
@@ -29,13 +31,14 @@ async function refreshJob() {
   }
   if (jobIsActive()) {
     setTimeout(refreshJob, REFRESH_MS);
-  } else if (filesChosen()) {
-    // NEDEN no reload here: it would throw away the chosen files or stop a running upload.
+  } else if (uploadForm) {
+    // NEDEN the upload page stays: a new one would lose the chosen files, a running upload or the
+    // message about a failed one.
     const button = document.querySelector(".state button");
     button.disabled = false;
     button.textContent = "Senkronize et";
   } else {
-    location.reload(); // the tables, versions and figures of the page are new now
+    openPageAgain(); // the tables, versions and figures of the page are new now
   }
 }
 
