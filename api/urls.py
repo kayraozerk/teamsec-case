@@ -1,7 +1,14 @@
-from django.urls import path
+from django.urls import path, re_path
 
-from api import views
+from api import read_views, views
 
 urlpatterns = [
     path("health", views.health, name="health"),
+    # NEDEN `/?$`: with and without trailing slash, never a 301 redirect (plan §7).
+    re_path(r"^data/?$", read_views.DataView.as_view(), name="data"),
+    re_path(r"^profiling/?$", read_views.ProfilingView.as_view(), name="profiling"),
+    re_path(r"^jobs/?$", read_views.JobsView.as_view(), name="jobs"),
+    re_path(r"^validation/?$", read_views.ValidationView.as_view(), name="validation"),
+    # NEDEN catch-all, LAST on purpose: it matches everything, so add new routes above it.
+    re_path(r"^", views.UnknownPath.as_view()),
 ]

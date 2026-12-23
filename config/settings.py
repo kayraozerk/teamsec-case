@@ -88,7 +88,7 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
-    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "DEFAULT_PARSER_CLASSES": ["api.parsers.JSONParser"],
     # NEDEN ApiKeyAuthentication FIRST: DRF takes the 401 `WWW-Authenticate` header from the
     # first class; session auth has none and would turn "no credential" into 403.
     "DEFAULT_AUTHENTICATION_CLASSES": [

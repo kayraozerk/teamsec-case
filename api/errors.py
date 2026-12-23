@@ -3,7 +3,7 @@
 import logging
 import uuid
 
-from django.core.exceptions import ObjectDoesNotExist
+from django.core.exceptions import ObjectDoesNotExist, RequestDataTooBig, TooManyFieldsSent
 from django.http import Http404
 from rest_framework import exceptions
 from rest_framework.response import Response
@@ -41,6 +41,12 @@ def _classify(exc):
         return 404, "NOT_FOUND", "Not found."
     if isinstance(exc, InvalidRequest):
         return 400, "INVALID_REQUEST", str(exc)
+    # NEDEN listed: Django raises these while parsing what the client sent; DRF does not
+    # know them, so they would be a 500 (the first one even without a credential).
+    if isinstance(exc, TooManyFieldsSent):
+        return 400, "INVALID_REQUEST", "Too many query parameters or form fields."
+    if isinstance(exc, RequestDataTooBig):
+        return 413, "PAYLOAD_TOO_LARGE", "Request body is too large."
     if isinstance(exc, exceptions.APIException) and exc.status_code < 500:
         return exc.status_code, "INVALID_REQUEST", str(exc.detail)
     return None
