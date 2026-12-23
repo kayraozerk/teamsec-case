@@ -24,7 +24,7 @@ warehouse data per `(tenant_id, loan_type)`.
 7. Do not copy numbers about the real data into code or tests by hand; they come from
    `scripts/profile_real_data.py` → `tests/fixtures/expected_real.json`.
 8. Each of the critical files (`adapter/warehouse.py`, `api/auth.py`, `adapter/tenancy.py`,
-   `adapter/sync.py`, `normalize.rs`, `adapter/checks.sql`) stays under ~200 lines; split it
+   `adapter/sync.py`, `normalize.rs`, `adapter/checks.py`) stays under ~200 lines; split it
    otherwise. Comments starting with `NEDEN` explain *why* a decision was made — keep them.
 9. Small PRs on `feat/...` branches, Conventional Commits, CI green before merge.
 
@@ -36,7 +36,9 @@ warehouse data per `(tenant_id, loan_type)`.
 | Shared normalization test vectors | `adapter/contracts/normalization_cases.csv` |
 | Rust normalizer CLI | `adapter/rust/loan-normalizer/` |
 | Simulated bank (separate process, port 8001) | `external_bank/`, `config/settings_bank.py` |
-| Warehouse publish (atomic replace) | `adapter/warehouse.py`, `adapter/checks.sql` |
+| Warehouse publish (atomic replace) | `adapter/warehouse.py`, `adapter/staging.py` (TEMP + COPY) |
+| Cross-file SQL rules (X001-X016) | `adapter/checks.py`, `adapter/findings.py` (report shape) |
+| Job status transitions | `adapter/jobs.py` |
 | Sync pipeline + state machine | `adapter/sync.py`, `adapter/management/commands/sync_worker.py` |
 | Tenant resolution | `adapter/tenancy.py`, `api/auth.py` |
 | Profiling metric registry | `adapter/profiling.py` |
