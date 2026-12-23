@@ -1,0 +1,12 @@
+{% extends "dashboard/page.html" %}
+{% load dashboard_format %}
+{% block content %}
+<h1>{{ loan_type|label }} kredi dosyalarını yükle</h1>
+<p>İki dosya birlikte bankaya gönderilir ve yeni bir sürüm olarak yayımlanır. Dosya başına sınır {{ max_mib }} MiB.</p>
+<form id="upload" method="post" enctype="multipart/form-data" class="stack" data-max-bytes="{{ max_bytes }}">
+  {% csrf_token %}
+  <div class="note note-bad" role="alert"{% if not form.non_field_errors %} hidden{% endif %}>{{ form.non_field_errors.0 }}</div>
+  {% for field in form %}{% include "dashboard/_field.html" %}{% endfor %}
+  <button class="button">Bankaya yükle ve yayımla</button>
+</form>
+{% endblock %}

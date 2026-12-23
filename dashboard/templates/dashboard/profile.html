@@ -1,0 +1,51 @@
+{% extends "dashboard/page.html" %}
+{% load dashboard_format %}
+{% block content %}
+<h1>Alan profili</h1>
+{% for dataset in datasets %}
+<section>
+  <h2>{{ dataset.name|label }} dosyası, {{ dataset.row_count|number }} satır</h2>
+  <figure class="bars">
+    <figcaption>Boş değer oranı</figcaption>
+    {% for field, pct in dataset.with_nulls %}
+    <div class="bar">
+      <span class="bar-name">{{ field }}</span>
+      {# pct is the API's text with a decimal point, exactly what SVG expects. #}
+      <svg width="100%" height="14" aria-hidden="true"><rect class="fill-track" width="100%" height="14"/><rect class="fill-main" width="{{ pct }}%" height="14"/></svg>
+      <span class="num">%{{ pct|number }}</span>
+    </div>
+    {% empty %}
+    <p>Bu dosyada boş değer yok.</p>
+    {% endfor %}
+    {% if dataset.with_nulls and dataset.with_nulls|length < dataset.fields|length %}<p class="hint">Listede olmayan alanlarda boş değer yok.</p>{% endif %}
+  </figure>
+  <div class="table" tabindex="0" role="region" aria-label="{{ dataset.name|label }} alanları">
+  <table>
+    <thead><tr>
+      <th scope="col">Alan</th><th scope="col">Tür</th><th scope="col" class="num">Boş %</th>
+      <th scope="col" class="num">En küçük</th><th scope="col" class="num">En büyük</th>
+      <th scope="col" class="num">Ortalama</th><th scope="col" class="num">Standart sapma</th>
+      <th scope="col" class="num">Farklı değer</th><th scope="col">En sık değer</th>
+    </tr></thead>
+    <tbody>
+    {% for name, field in dataset.fields.items %}
+    <tr>
+      <th scope="row">{{ name }}</th>
+      <td>{{ field.kind|label }}</td>
+      <td class="num">{{ field.null_pct|number }}</td>
+      <td class="num">{{ field.min|profile_value:field.kind }}</td>
+      <td class="num">{{ field.max|profile_value:field.kind }}</td>
+      <td class="num">{{ field.avg|number }}</td>
+      <td class="num">{{ field.stddev_pop|number }}</td>
+      <td class="num">{{ field.unique_count|number }}</td>
+      <td>{% if field.most_frequent is None or field.most_frequent == "" %}–{% else %}{{ field.most_frequent }} ({{ field.most_frequent_count|number }} kez){% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% empty %}
+{% include "dashboard/_empty.html" %}
+{% endfor %}
+{% endblock %}

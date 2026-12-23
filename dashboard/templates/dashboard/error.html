@@ -1,0 +1,10 @@
+{% extends "dashboard/base.html" %}
+{# Frame of the error pages; Django finds 400.html, 403.html, ... by their names. #}
+{% block body %}
+<main class="narrow">
+  <h1>{% block heading %}{% endblock %}</h1>
+  <p>{% block text %}{% endblock %}</p>
+  <p><a class="button" href="/">Ana sayfaya dön</a></p>
+  {% block more %}{% endblock %}
+</main>
+{% endblock %}

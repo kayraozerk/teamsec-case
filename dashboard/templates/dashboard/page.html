@@ -1,0 +1,52 @@
+{% extends "dashboard/base.html" %}
+{% load static dashboard_format %}
+{# The frame of every page after login: bank, loan type, versions, newest job, tabs. #}
+{% block title %}{% for key, name in tabs.items %}{% if key == tab %}{{ name }}{% endif %}{% endfor %} | {{ tenant }}{% endblock %}
+{% block body %}
+<a class="skip" href="#content">İçeriğe geç</a>
+<header class="top">
+  <div class="top-row">
+    <p class="bank"><strong>{{ tenant }}</strong> kredi portföyü</p>
+    <form method="post" action="{% url 'dashboard:logout' %}" class="user">
+      {% csrf_token %}<span>{{ user.get_username }}</span>
+      <button class="button button-quiet">Çıkış yap</button>
+    </form>
+  </div>
+  <nav class="switch" aria-label="Kredi türü">
+    {% for type in loan_types %}
+    <a href="{% url 'dashboard:'|add:tab type %}"{% if type == loan_type %} aria-current="true"{% endif %}>{{ type|label }} <span>{{ type }}</span></a>
+    {% endfor %}
+  </nav>
+</header>
+
+<section class="state" aria-label="Veri durumu">
+  <dl class="versions">
+    <div>
+      <dt>Yayındaki sürüm</dt>
+      <dd>{{ state.active_version|default_if_none:"–"|default:"–" }}</dd>
+      <dd class="hint">{% if state.published_at %}{{ state.published_at|date:"d.m.Y H:i" }}{% else %}Henüz veri yok{% endif %}</dd>
+    </div>
+    <div>
+      <dt>Bankada görülen son sürüm</dt>
+      <dd>{{ state.last_seen_version|default_if_none:"–"|default:"–" }}</dd>
+    </div>
+  </dl>
+  <div id="job" class="job" role="status" data-url="{% url 'dashboard:status' loan_type %}">{% include "dashboard/_job.html" %}</div>
+  <form method="post" action="{% url 'dashboard:sync' loan_type %}">
+    {% csrf_token %}
+    <button class="button"{% if job_is_active %} disabled{% endif %}>{% if job_is_active %}Senkronize ediliyor{% else %}Senkronize et{% endif %}</button>
+  </form>
+</section>
+
+<nav class="tabs" aria-label="Sayfalar">
+  {% for key, name in tabs.items %}
+  <a href="{% url 'dashboard:'|add:key loan_type %}"{% if key == tab %} aria-current="page"{% endif %}>{{ name }}</a>
+  {% endfor %}
+</nav>
+
+<main id="content">
+  {% for message in messages %}<div class="note note-{{ message.level_tag }}" role="status">{{ message }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<script src="{% static 'dashboard/dashboard.js' %}" defer></script>
+{% endblock %}
