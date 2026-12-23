@@ -84,6 +84,12 @@ services:
       APP_DB_USER: app_rw
       APP_DB_PASSWORD: ${APP_RW_PASSWORD:?set APP_RW_PASSWORD in .env}
     command: ["python", "manage.py", "sync_worker", "--interval", "30"]
+    # NEDEN: the worker exits on purpose if another worker holds the lock; it then has to come
+    # back by itself, as after a crash.
+    restart: unless-stopped
+    # NEDEN 5 min: SIGTERM lets the running job finish; Docker's default would kill it after 10 s.
+    # A killed job loses no data, but its work is repeated.
+    stop_grace_period: 5m
     depends_on:
       migrate:
         condition: service_completed_successfully

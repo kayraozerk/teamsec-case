@@ -8,6 +8,7 @@ endpoint is used only for small previews.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import time
@@ -26,6 +27,18 @@ CHUNK = 1024 * 1024  # 1 MiB
 # each retry. No sleep after the last failure: it would only delay the FAILED result.
 RETRY_DELAYS = (1, 2, 4)
 DEFAULT_TIMEOUT = httpx.Timeout(connect=5, read=60, write=60, pool=5)
+# NEDEN much shorter for the manifest: it is one tiny file, and one worker serves every bank. A
+# bank that accepts the connection but never answers must not hold up the others for minutes.
+MANIFEST_TIMEOUT = httpx.Timeout(5)
+# NEDEN deadlines on top of the timeouts: a read timeout starts again with every byte received,
+# so a bank that sends one byte every few seconds would never trigger it.
+MANIFEST_DEADLINE_S = 10
+MAX_MANIFEST_BYTES = 64 * 1024
+# A file gets one minute plus its size at 128 KiB/s: 256 MiB may take about 35 minutes.
+DOWNLOAD_BASE_S = 60
+SLOWEST_BYTES_PER_S = 128 * 1024
+LONGEST_DOWNLOAD_S = 2400
+MAX_VERSION = 2**31 - 1  # the version is stored in PostgreSQL integer columns
 FILES = ("credit", "payment")
 TENANT_RE = re.compile(r"[A-Z0-9_]{1,32}")
 SHA256_RE = re.compile(r"[0-9a-f]{64}")
@@ -84,9 +97,9 @@ def _is_int(value: Any, minimum: int) -> bool:
     return type(value) is int and value >= minimum
 
 
-def _json_object(response: httpx.Response) -> dict:
+def _json_object(content: bytes) -> dict:
     try:
-        body = response.json()
+        body = json.loads(content)
     except (ValueError, RecursionError):
         raise _malformed("body is not valid JSON") from None
     if not isinstance(body, dict):
@@ -96,8 +109,8 @@ def _json_object(response: httpx.Response) -> dict:
 
 def _parse_manifest(body: dict) -> Manifest:
     version, entries = body.get("version"), body.get("files")
-    if not _is_int(version, 1) or not isinstance(entries, dict):
-        raise _malformed("manifest needs an integer 'version' and an object 'files'")
+    if not _is_int(version, 1) or version > MAX_VERSION or not isinstance(entries, dict):
+        raise _malformed("manifest needs a valid integer 'version' and an object 'files'")
     files = {}
     for name in FILES:
         entry = entries.get(name)
@@ -115,6 +128,10 @@ def _parse_manifest(body: dict) -> Manifest:
     return Manifest(version=version, files=files)
 
 
+def _download_seconds(size: int) -> int:
+    return min(DOWNLOAD_BASE_S + size // SLOWEST_BYTES_PER_S, LONGEST_DOWNLOAD_S)
+
+
 def _check_file(file: str) -> None:
     if file not in FILES:
         raise InvalidRequest(f"file must be one of {', '.join(FILES)}")
@@ -128,6 +145,7 @@ class BankClient:
         timeout: httpx.Timeout = DEFAULT_TIMEOUT,
         sleep: Callable[[float], None] = time.sleep,
         transport: httpx.BaseTransport | None = None,
+        clock: Callable[[], float] = time.monotonic,
     ):
         # NEDEN transport param: tests inject httpx.MockTransport for fault injection.
         self._client = httpx.Client(
@@ -135,6 +153,7 @@ class BankClient:
         )
         self._keys = keys
         self._sleep = sleep
+        self._clock = clock
 
     def close(self) -> None:
         self._client.close()
@@ -171,13 +190,14 @@ class BankClient:
         if status >= 400:
             raise BankUnavailable(f"Unexpected bank response (HTTP {status})")
 
-    def _with_retry(self, attempt: Callable[[], Any]) -> Any:
+    def _with_retry(self, attempt: Callable[[], Any], retry: bool = True) -> Any:
         """Retry ONLY connect errors, timeouts, 5xx, 408, 429; 1 try + 3 retries (waits 1, 2, 4 s).
 
         NEDEN: other 4xx are deterministic answers; repeating them only hides a config error.
         """
         last: Exception | None = None
-        for delay in (0, *RETRY_DELAYS):
+        delays = (0, *RETRY_DELAYS) if retry else (0,)
+        for delay in delays:
             if delay:
                 self._sleep(delay)
             try:
@@ -186,19 +206,29 @@ class BankClient:
                 last = exc
             except httpx.DecodingError:
                 raise _malformed("body does not match its Content-Encoding") from None
-        tries = len(RETRY_DELAYS) + 1
-        raise BankUnavailable(f"Bank unavailable after {tries} attempts: {last}")
+        raise BankUnavailable(f"Bank unavailable after {len(delays)} attempts: {last}")
 
     # ---- API -------------------------------------------------------------------------
-    def get_manifest(self, tenant: str, loan_type: str) -> Manifest:
+    def get_manifest(self, tenant: str, loan_type: str, retry: bool = True) -> Manifest:
+        """retry=False: one quick question; the caller asks again later by itself."""
         url = self._url(tenant, loan_type, "current", "manifest")
 
         def attempt() -> Manifest:
-            response = self._client.get(url, headers=self._headers(tenant))
-            self._check_status(response)
-            return _parse_manifest(_json_object(response))
+            deadline = self._clock() + MANIFEST_DEADLINE_S
+            content = bytearray()
+            with self._client.stream(
+                "GET", url, headers=self._headers(tenant), timeout=MANIFEST_TIMEOUT
+            ) as response:
+                self._check_status(response)
+                for chunk in response.iter_bytes():
+                    content += chunk
+                    if len(content) > MAX_MANIFEST_BYTES:
+                        raise _malformed("manifest is too large")
+                    if self._clock() > deadline:
+                        raise _Retryable("manifest arrived too slowly")
+            return _parse_manifest(_json_object(bytes(content)))
 
-        return self._with_retry(attempt)
+        return self._with_retry(attempt, retry)
 
     def download(
         self,
@@ -229,17 +259,29 @@ class BankClient:
                 "with the manifest sha256"
             )
 
+        # NEDEN one deadline for all attempts together: this is how long a job can hang here.
+        seconds = _download_seconds(expected.size)
+        deadline = self._clock() + seconds
+
+        def check_deadline() -> None:
+            if self._clock() > deadline:
+                raise BankUnavailable(f"{file}.csv v{version}: not complete after {seconds} s")
+
         # NEDEN two outcomes: a connection dropped short of Content-Length is a transport error,
         # retried, ending as BANK_UNAVAILABLE; a complete response with the wrong size or hash
         # is TRUNCATED_PAYLOAD and is not retried.
         def attempt() -> Path:
+            check_deadline()
             digest, size = hashlib.sha256(), 0
             published = False
             try:
                 with self._client.stream("GET", url, headers=self._headers(tenant)) as response:
                     self._check_status(response)
                     with part.open("wb") as out:
-                        for chunk in response.iter_bytes(CHUNK):
+                        # NEDEN no chunk size: httpx would collect that many bytes first, and
+                        # a slow trickle would not reach the deadline check for a long time.
+                        for chunk in response.iter_bytes():
+                            check_deadline()
                             size += len(chunk)
                             # NEDEN stop here, before writing: an endless or wrong stream
                             # must not fill the disk before we notice.
@@ -280,7 +322,7 @@ class BankClient:
                 url, params={"file": file, "limit": limit}, headers=self._headers(tenant)
             )
             self._check_status(response)
-            body = _json_object(response)
+            body = _json_object(response.content)
             rows, cursor = body.get("rows"), body.get("next_cursor")
             if not (
                 _is_int(body.get("version"), 1)

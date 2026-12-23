@@ -114,4 +114,4 @@ createuser -P -d app_owner && createdb -O app_owner teamsec
 
 ## Durum
 
-Banka, Rust normalizer, atomik yayın fonksiyonu ve okuma API'si hazır. Bunları birbirine bağlayan otomatik sync (worker, `POST /api/sync`) ve web arayüzü geliştiriliyor. Sync tamamlanana kadar adaptör örnekleri boş sonuç döner ve dört senaryo testi beklenen başarısız (`xfail`) durumdadır.
+Banka, Rust normalizer, atomik yayın fonksiyonu, otomatik sync (worker, `POST /api/sync`) ve okuma API'si hazır. Web arayüzü geliştiriliyor. Dört senaryo testi henüz bu zincire bağlanmadı ve beklenen başarısız (`xfail`) durumdadır.
