@@ -13,7 +13,9 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 import subprocess
+import time
 import tomllib
 from collections import Counter
 from decimal import Decimal
@@ -181,3 +183,137 @@ def test_exit_codes(tmp_path):
     broken.write_text(CONTRACT.read_text(encoding="utf-8").replace("[rules]", "[rules"))
     code, _, _ = run_binary(tmp_path, "payment", PAYMENT_BASE, contract=broken)
     assert code == 3
+
+
+# ---- WP09b: adapter.normalizer wrapper (plan §4.6 rows 5, 8, 9) -------------------------
+def test_missing_binary_fails_loudly(tmp_path, settings):
+    from adapter.normalizer import MissingBinary, check_binary, run_normalizer
+
+    settings.LOAN_NORMALIZER_BIN = str(tmp_path / "nope")
+    with pytest.raises(MissingBinary, match="no Python fallback"):
+        check_binary()
+    with pytest.raises(MissingBinary):
+        run_normalizer("RETAIL", "payment", tmp_path / "i", tmp_path / "o", tmp_path / "r")
+
+
+def test_rust_timeout_cleans_up(tmp_path, settings):
+    from adapter.normalizer import ProcessorTimeout, run_normalizer
+
+    fake = tmp_path / "fake-normalizer"
+    # NEDEN: writes partial output, then hangs, like a stuck real run.
+    fake.write_text(
+        '#!/bin/sh\nwhile [ "$1" != "--output" ]; do shift; done\necho partial > "$2"\nsleep 30\n'
+    )
+    fake.chmod(0o755)
+    settings.LOAN_NORMALIZER_BIN = str(fake)
+    out = tmp_path / "out.csv"
+    with pytest.raises(ProcessorTimeout) as exc:
+        run_normalizer("RETAIL", "payment", tmp_path / "i.csv", out, tmp_path / "r.json", timeout=1)
+    assert exc.value.code == "PROCESSOR_TIMEOUT"
+    assert not out.exists()
+
+
+def test_normalizer_exit2_returns_report(tmp_path, settings):
+    from adapter.normalizer import ProcessorError, run_normalizer
+
+    settings.LOAN_NORMALIZER_BIN = str(BINARY)
+    src, out, rep = tmp_path / "in.csv", tmp_path / "out.csv", tmp_path / "rep.json"
+    src.write_text(
+        ";".join(PAYMENT_BASE)
+        + "\r\n"
+        + ";".join(dict(PAYMENT_BASE, scheduled_payment_date="2024-02-30").values())
+        + "\r\n",
+        encoding="utf-8",
+    )
+    result = run_normalizer("COMMERCIAL", "payment", src, out, rep)
+    assert result.exit_code == 2
+    assert result.report["error_count"] >= 1 and result.report["counts"]["N003"] == 1
+
+    with pytest.raises(ProcessorError) as exc:  # exit 3: unreadable input
+        run_normalizer("COMMERCIAL", "payment", tmp_path / "missing.csv", out, rep)
+    assert exc.value.code == "PROCESSOR_ERROR"
+
+
+def _fake_binary(tmp_path, settings, body: str):
+    """Shell stand-in for the binary; $out and $rep hold the --output / --report paths."""
+    fake = tmp_path / "fake-normalizer"
+    fake.write_text(
+        "#!/bin/sh\n"
+        'while [ $# -gt 1 ]; do case "$1" in --output) out="$2";; --report) rep="$2";; esac; '
+        "shift; done\n" + body + "\n"
+    )
+    fake.chmod(0o755)
+    settings.LOAN_NORMALIZER_BIN = str(fake)
+    return tmp_path / "i.csv", tmp_path / "out.csv", tmp_path / "rep.json"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "exit 0",  # writes nothing: the stale files must not count
+        "exit 2",
+        'echo x > "$out"; exit 0',  # no report
+        "echo '{}' > \"$rep\"; exit 0",  # no output
+    ],
+)
+def test_normalizer_requires_fresh_report_and_output(tmp_path, settings, body):
+    from adapter.normalizer import ProcessorError, run_normalizer
+
+    src, out, rep = _fake_binary(tmp_path, settings, body)
+    out.write_text("stale")
+    rep.write_text('{"error_count": 0}')
+    with pytest.raises(ProcessorError):
+        run_normalizer("RETAIL", "payment", src, out, rep)
+    assert not out.exists()
+
+
+def test_timeout_kills_grandchildren(tmp_path, settings):
+    from adapter.normalizer import ProcessorTimeout, run_normalizer
+
+    pidfile = tmp_path / "pid"
+    src, out, rep = _fake_binary(tmp_path, settings, f'sleep 30 &\necho $! > "{pidfile}"\nwait')
+    with pytest.raises(ProcessorTimeout):
+        run_normalizer("RETAIL", "payment", src, out, rep, timeout=2)
+    pid = int(pidfile.read_text())
+    for _ in range(100):  # the orphan is reaped by init, give it a moment
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return
+        time.sleep(0.05)
+    pytest.fail(f"grandchild {pid} survived the timeout")
+
+
+def test_stderr_tail_is_bounded_and_stdout_ignored(tmp_path, settings):
+    from adapter.normalizer import STDERR_TAIL, ProcessorError, run_normalizer
+
+    body = (
+        "i=0; while [ $i -lt 500 ]; do echo 0123456789; echo abcdefghij >&2; "
+        "i=$((i+1)); done; echo THE-END >&2; exit 3"
+    )
+    src, out, rep = _fake_binary(tmp_path, settings, body)
+    with pytest.raises(ProcessorError) as exc:
+        run_normalizer("RETAIL", "payment", src, out, rep)
+    message = str(exc.value)
+    assert "THE-END" in message and "0123456789" not in message
+    assert len(message) < STDERR_TAIL + 100
+
+
+def test_killed_by_signal_is_processor_error(tmp_path, settings):
+    from adapter.normalizer import ProcessorError, run_normalizer
+
+    src, out, rep = _fake_binary(tmp_path, settings, 'echo partial > "$out"; kill -9 $$')
+    with pytest.raises(ProcessorError, match="exit -9"):
+        run_normalizer("RETAIL", "payment", src, out, rep)
+    assert not out.exists()
+
+
+def test_non_executable_binary(tmp_path, settings):
+    from adapter.normalizer import MissingBinary, check_binary
+
+    fake = tmp_path / "loan-normalizer"
+    fake.write_text("#!/bin/sh\n")
+    fake.chmod(0o644)
+    settings.LOAN_NORMALIZER_BIN = str(fake)
+    with pytest.raises(MissingBinary, match="not executable"):
+        check_binary()

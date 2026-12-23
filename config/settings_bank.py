@@ -7,7 +7,7 @@ and the adapter can only reach it over HTTP.
 
 from pathlib import Path
 
-from config.env import env, env_bool, env_int, load_dotenv, secret_key
+from config.env import env, env_bool, env_int, load_dotenv, parse_bank_keys, secret_key
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
@@ -30,15 +30,8 @@ MAX_UPLOAD_FILE_BYTES = env_int("MAX_UPLOAD_FILE_BYTES", 268_435_456)  # 256 MiB
 MAX_UPLOAD_REQUEST_BYTES = env_int("MAX_UPLOAD_REQUEST_BYTES", 545_259_520)  # 520 MiB
 FILE_UPLOAD_HANDLERS = ["external_bank.upload_handler.LimitedTemporaryFileUploadHandler"]
 
-
-def _parse_bank_keys(raw: str) -> dict[str, str]:
-    """`BANK001:key1,BANK002:key2` -> {tenant: key}. Tenants are data, not code."""
-    pairs = (item.partition(":") for item in raw.split(",") if item.strip())
-    return {t.strip(): k.strip() for t, _, k in pairs if t.strip() and k.strip()}
-
-
 # NEDEN required: a bank with no keys would reject everything; fail loudly at startup instead.
-BANK_KEYS = _parse_bank_keys(env("BANK_KEYS", required=True))
+BANK_KEYS = parse_bank_keys(env("BANK_KEYS", required=True))
 # NEDEN 2.5 MB: anything bigger is streamed to a temp file on disk, never held in memory.
 FILE_UPLOAD_MAX_MEMORY_SIZE = 2_621_440
 

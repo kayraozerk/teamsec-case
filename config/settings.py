@@ -6,7 +6,7 @@ the adapter never share a database or an in-process shortcut (they talk over HTT
 
 from pathlib import Path
 
-from config.env import env, env_bool, env_int, load_dotenv, secret_key
+from config.env import env, env_bool, env_int, load_dotenv, parse_bank_keys, secret_key
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
@@ -103,6 +103,9 @@ REST_FRAMEWORK = {
 
 # --- Adapter-specific settings -------------------------------------------------------
 BANK_BASE_URL = env("BANK_BASE_URL", "http://localhost:8001")
+# NEDEN: the adapter holds the per-tenant bank credential (K25): it, not the caller, presents
+# X-Bank-Key to the bank. Same BANK_KEYS env format as the bank process; never logged.
+BANK_KEYS = parse_bank_keys(env("BANK_KEYS", ""))
 POLL_INTERVAL = env_int("POLL_INTERVAL", 30)
 LOAN_NORMALIZER_BIN = env("LOAN_NORMALIZER_BIN", "loan-normalizer")
 FIELDS_CONTRACT = BASE_DIR / "adapter" / "contracts" / "fields.toml"

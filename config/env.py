@@ -44,3 +44,9 @@ def env_int(name: str, default: int) -> int:
 
 def env_bool(name: str, default: bool = False) -> bool:
     return os.environ.get(name, str(default)).lower() in {"1", "true", "yes", "on"}
+
+
+def parse_bank_keys(raw: str) -> dict[str, str]:
+    """`BANK001:key1,BANK002:key2` -> {tenant: key}. Tenants are data, not code."""
+    pairs = (item.partition(":") for item in raw.split(",") if item.strip())
+    return {t.strip(): k.strip() for t, _, k in pairs if t.strip() and k.strip()}
