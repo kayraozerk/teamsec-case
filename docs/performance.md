@@ -80,6 +80,10 @@ Aynı zincir, birer kez. İlk iki satırda bilgisayarda aynı anda testler de ç
 | Bütün ödemeler yetim, 200 MiB | `REJECTED` | 15 sn | 72 MiB |
 | Bütün satırlar aynı kredi numarasıyla (yaklaşık 180 MiB) | `REJECTED` | 16 sn | 72 MiB |
 
+## Uzun yaşayan tek bağlantı
+
+Yukarıdaki her sync yeni bir worker süreciyle yapıldı. Gerçek worker ise tek bir veritabanı bağlantısını uzun süre kullanır ve PostgreSQL sorgu planlarını bağlantı içinde saklar. Bu yüzden aynı bağlantıda art arda dokuz yayın denendi: çok küçük (yaklaşık 35 taksit) ve 50 MiB'lık dosyalar, sıralı ve karışık kredi numaraları, dolu ambar, ikinci bir tenant ve güncellenmemiş istatistikler. 50 MiB'lık altı yayın 20-41 saniye sürdü; incelenen planların hiçbirinde iç içe döngü (`Nested Loop`) yoktu.
+
 ## Bilinen sınırlar
 
 - Dosya sınırı 256 MiB'dir; 219 MiB'dan büyük dosya denenmedi.
@@ -93,4 +97,4 @@ make bench        # 20, 100 ve 200 MiB; kendi veritabanını oluşturur ve siler
 make test-slow    # 200 MiB'lık dosyayı iki kez yükleyen test
 ```
 
-Yerel PostgreSQL ve yaklaşık 4 GB boş disk gerekir. Ölçüm betiği `scripts/bench.py`, süreçleri dışarıdan izler; ürün kodunda ölçüm kodu yoktur.
+Dizüstü bilgisayarda kapağı açık tutun ve uykuyu kapatın: uyku sırasında iş durur, geçen süre yanlış görünür. Yerel PostgreSQL ve yaklaşık 4 GB boş disk gerekir. Ölçüm betiği `scripts/bench.py`, süreçleri dışarıdan izler; ürün kodunda ölçüm kodu yoktur.
