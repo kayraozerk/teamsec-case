@@ -52,6 +52,11 @@ class ApiKeyAuthentication(BaseAuthentication):
         return "X-API-Key"
 
 
+def tenant_of_user(user) -> str | None:
+    """The bank a dashboard user works for; None if nobody linked the user to one."""
+    return UserTenant.objects.filter(user=user).values_list("tenant_id", flat=True).first()
+
+
 class TenantSessionAuthentication(SessionAuthentication):
     """Dashboard login. NEDEN subclass of SessionAuthentication: it already enforces CSRF
     for unsafe methods (POST...), which cookie-based auth requires."""
@@ -61,11 +66,11 @@ class TenantSessionAuthentication(SessionAuthentication):
         if result is None:
             return None
         user, _ = result
-        link = UserTenant.objects.filter(user=user).values_list("tenant_id", flat=True).first()
-        if link is None:
+        tenant_id = tenant_of_user(user)
+        if tenant_id is None:
             # NEDEN 403 not 401: the person IS authenticated, but belongs to no tenant.
             raise exceptions.PermissionDenied("User is not linked to a tenant.")
-        return Principal(tenant_id=link, kind="session"), None
+        return Principal(tenant_id=tenant_id, kind="session"), None
 
 
 class HasTenant(BasePermission):

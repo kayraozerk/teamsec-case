@@ -4,10 +4,12 @@ from adapter.tenancy import InvalidRequest
 
 PAGE_PARAMS = ("page", "page_size")
 
-# resource -> {query parameter: (model column, allowed values or None for any text)}
+# resource -> {query parameter: (model column or lookup, allowed values or None for any text)}
 ALLOWED_FILTERS = {
     "loans": {
         "loan_account_number": ("loan_account_number", None),
+        # NEDEN contains, ignoring case: people type the part of the number they remember.
+        "search": ("loan_account_number__icontains", None),
         "status": ("loan_status", ("ACTIVE", "CLOSED")),
     },
     "installments": {
