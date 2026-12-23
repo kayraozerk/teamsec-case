@@ -1,3 +1,117 @@
 # TeamSec Financial Data Integration Adapter
 
-Work in progress. See `AGENTS.md` for the project map.
+Simüle bir bankadan RETAIL ve COMMERCIAL kredi portföylerini çeken, Rust ile normalize edip doğrulayan ve PostgreSQL veri ambarında her `(tenant_id, loan_type)` için atomik olarak değiştiren çok kiracılı adaptör.
+
+[Mimari](Architecture.md) · [AI kullanım raporu](AI_USAGE.md)
+
+## Klasör yapısı
+
+```
+├── external_bank/      # Simüle banka API'si
+├── adapter/            # Ana kod: istemci, Rust normalizer, doğrulama, ambar, profiling
+├── api/                # REST API
+├── dashboard/          # Web arayüzü (geliştiriliyor)
+├── tests/              # Testler
+├── README.md
+├── Architecture.md
+└── AI_USAGE.md
+```
+
+## Kurulum
+
+Gerekenler: Docker, `make` ve `python3`. Yerel test için ayrıca [uv](https://docs.astral.sh/uv/), Rust ve PostgreSQL 16.
+
+```bash
+make env                 # .env dosyasını rastgele SECRET_KEY ile oluşturur
+                         # .env içindeki parolaları ve banka anahtarlarını değiştirin
+make up                  # db, migrate, bank, web, worker
+docker compose exec web python manage.py create_api_key --tenant BANK001 --name demo
+```
+
+Son komut API anahtarını bir kez gösterir. API `http://localhost:8000`, banka `http://localhost:8001` adresindedir.
+
+Verilen maskeli CSV'ler depoda yoktur. Gerçek veri testleri için klasörünü belirtin: `make data-link DATA_SRC=/csv/klasoru`
+
+## Multi-tenant tasarım kararı
+
+**Yöntem:** Paylaşılan şema; her veri tablosunda `tenant_id`, veri ambarında bileşik anahtarlar.
+
+**Neden:** Üç tenant aynı veri yapısını kullanıyor. Tek şemada tek migration yeterli, işletim basit. İzolasyon tek bir filtreye bırakılmıyor:
+
+- Tenant istekten değil, API anahtarından veya oturumdan alınır.
+- Tenant tablolarına filtresiz ORM sorgusu hata fırlatır.
+- Veri ambarında birincil ve yabancı anahtarlar `tenant_id` içerir.
+
+| Alternatif | Neden seçilmedi |
+|---|---|
+| Tenant başına şema | Her migration tenant sayısı kadar tekrarlanır |
+| Tenant başına veritabanı | En güçlü ayrım, ama üç tenant için işletim yükü fazla |
+
+## API
+
+### Simüle banka
+
+`BANK_KEY`, `.env` içindeki `BANK_KEYS` listesinde o tenant'a ait anahtardır.
+
+```bash
+BANK_KEY=...
+
+# CSV çiftini yükle ve yayımla
+curl -H "X-Bank-Key: $BANK_KEY" -F credit=@credit.csv -F payment=@payment.csv \
+  "http://localhost:8001/bank/BANK001/RETAIL/uploads?publish=true"
+
+# Güncel veriyi değiştir: publish=true olmadan yüklenen dosyanın upload_id değeriyle
+curl -X PUT -H "X-Bank-Key: $BANK_KEY" -H "Content-Type: application/json" \
+  -d '{"upload_id": "..."}' http://localhost:8001/bank/BANK001/RETAIL/current
+
+# Güncel veriyi oku
+curl -H "X-Bank-Key: $BANK_KEY" "http://localhost:8001/bank/BANK001/RETAIL/current?file=credit&limit=100"
+```
+
+### Adaptör
+
+`/api/health` dışındaki uçlar kimlik ister: `X-API-Key` başlığı veya oturum. Kimlik yoksa `401`, başka tenant istenirse `403`, geçersiz parametrede `400` döner.
+
+```bash
+KEY=...      # create_api_key çıktısı
+
+# Krediler
+curl -H "X-API-Key: $KEY" "http://localhost:8000/api/data?tenant_id=BANK001&loan_type=RETAIL&page=1&page_size=50"
+
+# Taksitler
+curl -H "X-API-Key: $KEY" "http://localhost:8000/api/data?tenant_id=BANK001&loan_type=RETAIL&resource=installments&loan_account_number=LOAN_004441"
+
+# Alan istatistikleri
+curl -H "X-API-Key: $KEY" "http://localhost:8000/api/profiling?tenant_id=BANK001&loan_type=RETAIL"
+
+# İş geçmişi ve doğrulama sonuçları
+curl -H "X-API-Key: $KEY" "http://localhost:8000/api/jobs?loan_type=RETAIL"
+curl -H "X-API-Key: $KEY" "http://localhost:8000/api/validation?loan_type=RETAIL"
+```
+
+Para ve oranlar kesinlik kaybolmasın diye metin olarak döner.
+
+## Testler
+
+```bash
+make test-fast    # pytest + cargo test
+make test         # ek olarak gerçek veri regresyonu
+make lint         # ruff, clippy, rustfmt
+```
+
+Testler yerelde çalışan PostgreSQL 16'yı kullanır; bağlantı ayarları `.env` dosyasındadır. Rolün veritabanı oluşturma yetkisi olmalıdır:
+
+```bash
+createuser -P -d app_owner && createdb -O app_owner teamsec
+```
+
+| Görev senaryosu | Test |
+|---|---|
+| BANK001 verisi çekilirken BANK002 verisi gelmez | `test_scenario_1_tenant_isolation` |
+| RETAIL ve COMMERCIAL ayrı çekilir | `test_scenario_2_retail_commercial_separate` |
+| 1000 kredi, sonra 2000 kredi → 2000 | `test_scenario_3_replace_not_append` |
+| Geçersiz veri gelince eski veri korunur | `test_scenario_4_invalid_keeps_old` |
+
+## Durum
+
+Banka, Rust normalizer, atomik yayın fonksiyonu ve okuma API'si hazır. Bunları birbirine bağlayan otomatik sync (worker, `POST /api/sync`) ve web arayüzü geliştiriliyor. Sync tamamlanana kadar adaptör örnekleri boş sonuç döner ve dört senaryo testi beklenen başarısız (`xfail`) durumdadır.

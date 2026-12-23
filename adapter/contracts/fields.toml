@@ -2,8 +2,7 @@
 # fields.toml — the field contract (plan §3.2). ONE source of truth for Rust, pytest,
 # profiling and the UI: field types, units, category maps and rule severities.
 #
-# Every non-obvious choice
-# has a `# NEDEN:` line above it with the plan rule id or the real-data count behind it.
+# Every non-obvious choice has a `# NEDEN:` line above it with the plan rule id or the real-data count behind it.
 # Real-data counts quoted here come from tests/fixtures/expected_real.json (WP02).
 #
 # How to read this file (top to bottom, ~20 min):

@@ -237,8 +237,8 @@ fn normalizes_paid_installment_aliases() {
         check("enum", "installment_status", s, "PAID", "N008");
     }
     check("enum", "installment_status", "PAID", "PAID", "");
-    // ÖDENDİ-family spellings are covered only by normalization_cases.csv, so live-change
-    // a new alias touches fields.toml + that CSV and nothing else.
+    // ÖDENDİ-family spellings are covered only by normalization_cases.csv, so a new
+    // alias touches fields.toml + that CSV and nothing else.
 }
 
 #[test]

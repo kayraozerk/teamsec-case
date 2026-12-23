@@ -5,14 +5,14 @@ Every non-obvious line in `fields.toml` has a `# NEDEN:` comment with its reason
 | File | Read by | What |
 |---|---|---|
 | `fields.toml` | Rust normalizer, `adapter/contract.py`, profiling, UI | field types, rate units, category maps, rule severities |
-| `normalization_cases.csv` | `cargo test` (`tests/vectors.rs`), `tests/test_rust_vectors.py`, `tests/test_contract.py` | hand-written input → expected output vectors |
+| `normalization_cases.csv` | `cargo test` (`tests/vectors.rs`), `tests/test_rust_vectors.py`, `tests/test_contract.py` | input → expected output vectors |
 
 ## `normalization_cases.csv` convention
 
 Header: `field_type,unit_or_map,input,expected,expected_rule` (RFC 4180 quoting, UTF-8, LF).
 
-- **Hand-written.** Every `expected` value is typed by a person, never produced by the
-  generator or the normalizer (plan §10.1b). A new normalization rule needs at least one
+- **Independent.** Every `expected` value is derived from the rules, never copied from the
+  output of the generator or the normalizer (plan §10.1b). A new normalization rule needs at least one
   new row here.
 - `field_type`: one of the contract types (`date`, `rate`, `money`, `enum`, `bool`, `int`,
   `id`, `text`).

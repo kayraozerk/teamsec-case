@@ -7,9 +7,9 @@ warehouse data per `(tenant_id, loan_type)`.
 
 ## Hard rules (read before changing anything)
 
-1. **`tests/scenarios/` assertions mirror the task text. Agents must not change them.**
-   If a scenario test fails, fix the code, not the assertion. If you believe an assertion is
-   wrong, stop and write the reason in the PR description instead of editing it.
+1. **`tests/scenarios/` assertions mirror the task text. Agents must not change
+   them.** If a scenario fails, fix the code. If an assertion contradicts the task text, stop
+   and explain it in the PR description instead of editing it.
 2. Never commit real data: `data/raw/`, any `*.csv` outside `tests/fixtures/synthetic/` and
    `adapter/contracts/`, or the task `.docx`. Check `git ls-files '*.csv'` before committing.
 3. Never commit secrets. Use `.env` (gitignored); document new variables in `.env.example`.
