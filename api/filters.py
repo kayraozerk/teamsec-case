@@ -3,6 +3,7 @@
 from adapter.tenancy import InvalidRequest
 
 PAGE_PARAMS = ("page", "page_size")
+MAX_TEXT_LENGTH = 64  # the longest id the contract allows (rule V002), so nothing longer can match
 
 # resource -> {query parameter: (model column or lookup, allowed values or None for any text)}
 ALLOWED_FILTERS = {
@@ -47,5 +48,7 @@ def filter_conditions(request, resource: str) -> dict:
             raise InvalidRequest(f"{name} must not be empty")
         if choices and value not in choices:
             raise InvalidRequest(f"{name} must be one of {', '.join(choices)}")
+        if len(value) > MAX_TEXT_LENGTH:
+            raise InvalidRequest(f"{name} must not be longer than {MAX_TEXT_LENGTH} characters")
         conditions[column] = value
     return conditions

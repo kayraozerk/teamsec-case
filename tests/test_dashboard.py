@@ -7,6 +7,7 @@ loads it, and the assertions look at the HTML the user gets.
 import logging
 import re
 import uuid
+from html import unescape
 from urllib.parse import urlencode
 
 import httpx
@@ -24,7 +25,7 @@ from adapter.failures import MESSAGES
 from adapter.job_queue import claim_next_job, fail_job
 from adapter.models import SyncJob, SyncStage, SyncStatus, UserTenant
 from dashboard.labels import LABELS
-from dashboard.views import TABS
+from dashboard.views import TABS, _fields_with_nulls, _totals
 from scripts.check_rust_real import resolve_binary
 from tests.scenarios.factory import build_snapshot
 from tests.sync_helpers import INVALID, KEYS, VALID, VALID_2, fake_bank, running_bank
@@ -94,6 +95,23 @@ def html(client: Client, path: str, **params) -> str:
     return response.content.decode()
 
 
+def form_of(page: str, marker: str) -> str:
+    """The HTML of the one form of the page that contains `marker`."""
+    return next(form for form in re.findall(r"<form.*?</form>", page, re.S) if marker in form)
+
+
+def token_in(form: str) -> dict:
+    """The CSRF token inside this form; {} if it has none, then the server must refuse it."""
+    return dict(re.findall(r'name="(csrfmiddlewaretoken)" value="(\w+)"', form))
+
+
+def cells(page: str) -> list[list[str]]:
+    """The text of every body cell, row by row, of a page with one table."""
+    rows = re.findall(r"<tr>(.*?)</tr>", page.split("<tbody>")[1], re.S)
+    texts = [re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", row, re.S) for row in rows]
+    return [[re.sub(r"<[^>]*>", "", text).strip() for text in row] for row in texts]
+
+
 # ---- login -------------------------------------------------------------------------------
 @pytest.mark.parametrize("path", PAGES)
 def test_every_page_needs_a_login(path):
@@ -139,10 +157,23 @@ def test_posts_without_csrf_token_are_refused(bank):
     assert client.post("/logout").status_code == 403
     assert client.get(SYNC).status_code == 405  # GET has no CSRF check, so it must do nothing
     assert not SyncJob.unscoped.exists()
-    # The same browser with the token of the page may do it.
-    token = re.search(r'name="csrfmiddlewaretoken" value="(\w+)"', html(client, LOANS)).group(1)
-    assert client.post(SYNC, {"csrfmiddlewaretoken": token}).status_code == 302
+
+
+def test_every_form_of_a_page_works_with_the_csrf_check_on(bank):
+    """Each form is sent with what its own HTML contains, as a browser does."""
+    create_user()
+    client = Client(enforce_csrf_checks=True)
+    login = form_of(html(client, "/login"), "username")
+    assert log_in(client, **token_in(login)).url == "/"
+
+    upload = form_of(html(client, UPLOAD), 'id="upload"')
+    assert 'enctype="multipart/form-data"' in upload
+    assert client.post(UPLOAD, csv_pair(VALID) | token_in(upload)).status_code == 302
+    sync = form_of(html(client, LOANS), f'action="{SYNC}"')
+    assert client.post(SYNC, token_in(sync)).status_code == 302
     assert SyncJob.unscoped.count() == 1
+    logout = form_of(html(client, LOANS), 'action="/logout"')
+    assert client.post("/logout", token_in(logout)).url == "/login"
 
 
 # ---- tenant isolation --------------------------------------------------------------------
@@ -220,6 +251,60 @@ def test_upload_then_sync_then_the_data_is_visible(bank, caplog):
     assert "Henüz veri yok" in html(client, "/dashboard/COMMERCIAL/loans")
 
 
+def test_each_amount_is_in_its_own_column(bank):
+    client = browser()
+    data = build_snapshot("RETAIL", 1)
+    # Four different amounts in the second installment, so no column can stand in for another.
+    payment = data.payment.replace(b";5000;5000;0;0;0;A;5000;", b";7000;6000;1000;0;0;A;5500;")
+    load(client, type(data)(data.credit, payment, data.loan_ids))
+    assert cells(html(client, LOANS)) == [
+        ["LOAN_000001", "CUST_00001", "Açık", "10.000,00", "5.000,00", "%45,50"]
+        + ["1 / 2", "0", "01.03.2025"]
+    ]
+    assert cells(html(client, "/dashboard/RETAIL/installments"))[1] == (
+        ["LOAN_000001", "2", "Ödenmedi", "01.03.2025", "–"]
+        + ["7.000,00", "6.000,00", "1.000,00", "5.500,00"]
+    )
+
+
+@pytest.mark.parametrize("old, new, paid, unpaid", [("K", "A", 1, 5), ("A", "K", 5, 1)])
+def test_paid_and_open_counts(bank, old, new, paid, unpaid):
+    client = browser()
+    data = build_snapshot("RETAIL", 3)
+    changed = data.payment.replace(f";{old};".encode(), f";{new};".encode(), 2)
+    load(client, type(data)(data.credit, changed, data.loan_ids))
+    page = html(client, LOANS)
+    assert f"Ödendi <strong>{paid}</strong>" in page
+    assert f"Ödenmedi <strong>{unpaid}</strong>" in page
+
+
+@pytest.mark.parametrize(
+    "paid, total, pct", [(599, 600, 99), (1, 600, 1), (600, 600, 100), (0, 600, 0), (1, 2, 50)]
+)
+def test_percentage_is_full_only_when_everything_is_paid(paid, total, pct):
+    status = {"most_frequent": "PAID", "most_frequent_count": paid}
+    if paid == 0:
+        status = {"most_frequent": "OPEN", "most_frequent_count": total}
+    datasets = {
+        "credit": {"row_count": 1, "fields": {"original_loan_amount": {"avg": "1.00"}}},
+        "payment": {"row_count": total, "fields": {"installment_status": status}},
+    }
+    assert _totals(datasets)["paid_pct"] == pct
+
+
+def test_null_bars_start_with_the_highest_share():
+    shares = {"few": "5.0000", "half": "50.0000", "none": "0.0000", "some": "10.0000"}
+    bars = _fields_with_nulls({name: {"null_pct": pct} for name, pct in shares.items()})
+    assert [name for name, _ in bars] == ["half", "some", "few"]
+
+
+def test_job_card_belongs_to_the_open_loan_type():
+    client = browser()
+    client.post("/dashboard/COMMERCIAL/sync")
+    assert "İş sırada" in html(client, "/dashboard/COMMERCIAL/status")
+    assert "Henüz senkronizasyon yapılmadı." in html(client, STATUS)
+
+
 def test_second_click_on_sync_does_not_start_a_second_job():
     client = browser()
     client.post(SYNC)
@@ -245,6 +330,24 @@ def test_rejected_version_keeps_the_old_data_and_says_why(bank):
     # An older job stays readable.
     first = SyncJob.unscoped.get(source_version=1)
     assert LABELS["N003"] not in html(client, VALIDATION, job_id=first.pk)
+
+
+def test_old_rejected_job_does_not_claim_to_be_current(bank):
+    client = browser()
+    for snapshot in (VALID, INVALID, VALID_2):
+        load(client, snapshot)
+    rejected = SyncJob.unscoped.get(status=SyncStatus.REJECTED)
+    page = html(client, VALIDATION, job_id=rejected.pk)
+    assert "Şu anda sürüm 3 yayında." in page
+    assert "yeniden yükleyin" not in page and "devam ediyor" not in page
+
+
+def test_validation_page_finds_the_last_report_below_many_empty_jobs(bank):
+    client = browser()
+    load(client, VALID)
+    slot = {"tenant_id": "BANK001", "loan_type": "RETAIL", "trigger": "MANUAL"}
+    SyncJob.unscoped.bulk_create(SyncJob(status="UNCHANGED", **slot) for _ in range(60))
+    assert LABELS["N002"] in html(client, VALIDATION)
 
 
 def test_technical_failure_has_its_own_message():
@@ -276,11 +379,20 @@ def test_upload_is_stopped_before_the_files_are_read(settings, monkeypatch):
 
     monkeypatch.setattr("django.http.request.HttpRequest.parse_file_upload", parse)
     anonymous = Client(enforce_csrf_checks=True)
-    anonymous.get("/login")  # gets a CSRF cookie, as an attacker would
-    for path in ("/login", UPLOAD):
+    anonymous.cookies["csrftoken"] = "a" * 32  # anybody can make one up
+    for path in ("/login", UPLOAD, "/no-such-page"):
         assert anonymous.post(path, csv_pair(VALID)).url == "/login?next=/"
-    settings.MAX_UPLOAD_REQUEST_BYTES = 100
-    assert browser().post(UPLOAD, csv_pair(VALID)).status_code == 413
+    # /api/health is a plain Django view, the others belong to DRF.
+    for client in (anonymous, browser(enforce_csrf_checks=True)):
+        for path in ("/api/health", "/api/sync", "/api/no-such-page"):
+            answer = client.post(path, csv_pair(VALID))
+            assert answer.status_code == 415
+            assert answer.json()["error"]["request_id"] == answer["X-Request-ID"]
+
+    settings.MAX_UPLOAD_REQUEST_BYTES, settings.MAX_UPLOAD_FILE_BYTES = 100, 7 * 1024 * 1024
+    answer = browser("BANK002").post(UPLOAD, csv_pair(VALID))
+    assert answer.status_code == 413
+    assert "en fazla 7 MiB" in answer.content.decode()
 
 
 def test_refused_upload_is_explained(bank):
@@ -295,11 +407,33 @@ def test_silent_bank_is_explained(settings):
     assert "Bankadan yanıt alınamadı" in answer.content.decode()
 
 
+# NEDEN a stream: with content= httpx would decode, and fail, right here.
+BAD_ENCODING = httpx.Response(
+    201, headers={"Content-Encoding": "gzip"}, stream=httpx.ByteStream(b"not gzip")
+)
+
+
+def test_bank_never_learns_the_users_file_names(tmp_path):
+    sent = []
+
+    def handler(request):
+        sent.append(request.read())
+        return httpx.Response(201, json={"version": 1, "credit_rows": 0, "payment_rows": 0})
+
+    file = tmp_path / "ayse-private.csv"
+    file.write_bytes(b"a;b\n")
+    with file.open("rb") as credit, file.open("rb") as payment:
+        fake_bank(handler).upload("BANK001", "RETAIL", credit, payment)
+    assert b'filename="credit.csv"' in sent[0] and b'filename="payment.csv"' in sent[0]
+    assert b"ayse-private" not in sent[0]
+
+
 @pytest.mark.parametrize(
     "answer, error",
     [
         (httpx.Response(503), BankUnavailable),
         (httpx.Response(201, json={"version": "1"}), BankUnavailable),
+        (BAD_ENCODING, BankUnavailable),
         (httpx.Response(413, json={"error": {"code": "PAYLOAD_TOO_LARGE"}}), UploadRefused),
     ],
 )
@@ -344,6 +478,15 @@ def test_html_in_a_csv_is_shown_as_text(bank):
     assert evil not in page and "&lt;script&gt;" in page
 
 
+def test_link_to_a_loan_with_special_characters(bank):
+    client = browser()
+    load(client, build_snapshot("RETAIL", 2, id_prefix="A&B#C+D/"))
+    link = re.search(r'href="([^"]*loan_account_number=[^"]*)"', html(client, LOANS)).group(1)
+    # A browser turns &amp; into & and never sends what comes after a #.
+    address = unescape(link).partition("#")[0]
+    assert html(client, address).count('<th scope="row">') == 2
+
+
 def test_paging_and_search(bank):
     client = browser()
     load(client, build_snapshot("RETAIL", 120))
@@ -359,6 +502,8 @@ def test_paging_and_search(bank):
     assert "?search=loan_0000&amp;page=2" in found
     assert "bulunamadı" in html(client, LOANS, search="no-such-loan")
     assert client.get(LOANS, {"page": "abc"}).status_code == 400
+    assert client.get(LOANS, {"search": "x" * 64}).status_code == 200
+    assert client.get(LOANS, {"search": "x" * 65}).status_code == 400
 
 
 def test_pages_without_any_data():

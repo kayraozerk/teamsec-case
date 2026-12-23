@@ -13,7 +13,7 @@ from adapter.bank_client import BankClient, BankError, UploadRefused
 from adapter.job_queue import ACTIVE, request_sync
 from adapter.models import DatasetState, SyncStatus
 from adapter.tenancy import LOAN_TYPES
-from api.read_views import DataView, JobsView, ProfilingView, ValidationView
+from api.read_views import DataView, JobsView, ProfilingView, ValidationView, jobs_of
 from dashboard.access import read_api, tenant_page
 from dashboard.forms import MIB, UploadForm
 from dashboard.labels import UPLOAD_ERRORS
@@ -83,13 +83,17 @@ def _totals(datasets: dict) -> dict | None:
     # An installment is either PAID or OPEN, so the most frequent count also gives the other one.
     most = status["most_frequent_count"] or 0
     paid = most if status["most_frequent"] == "PAID" else installments - most
+    # NEDEN 1 to 99 while both kinds exist: 599 of 600 would round to "%100 paid, 1 not paid".
+    paid_pct = round(100 * paid / installments) if installments else 0
+    if 0 < paid < installments:
+        paid_pct = min(max(paid_pct, 1), 99)
     return {
         "loans": datasets["credit"]["row_count"],
         "average_amount": datasets["credit"]["fields"]["original_loan_amount"]["avg"],
         "installments": installments,
         "paid": paid,
         "open": installments - paid,
-        "paid_pct": round(100 * paid / installments) if installments else 0,
+        "paid_pct": paid_pct,
     }
 
 
@@ -134,7 +138,7 @@ def _fields_with_nulls(fields: dict) -> list[tuple[str, str]]:
 @require_GET
 @tenant_page
 def validation(request, tenant, loan_type):
-    job_id = request.GET.get("job_id") or _last_checked_job(request, loan_type)
+    job_id = request.GET.get("job_id") or _last_checked_job(tenant, loan_type)
     report, groups = None, []
     if job_id:
         # A job of another bank is a 404 here: the API view decides that.
@@ -146,10 +150,11 @@ def validation(request, tenant, loan_type):
     return _page(request, tenant, loan_type, "validation", report=report, groups=groups)
 
 
-def _last_checked_job(request, loan_type: str) -> str | None:
+def _last_checked_job(tenant: str, loan_type: str) -> str | None:
     # NEDEN not simply the newest job: "nothing new at the bank" has no validation report.
-    jobs = read_api(request, JobsView, loan_type=loan_type)["results"]
-    return next((job["job_id"] for job in jobs if job["status"] in CHECKED), None)
+    # NEDEN a query and not a page of the jobs API: there can be any number of such jobs on top.
+    job = jobs_of(tenant, loan_type).filter(status__in=CHECKED).first()
+    return str(job.id) if job else None
 
 
 @require_GET

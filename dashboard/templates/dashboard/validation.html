@@ -12,8 +12,13 @@
   <a href="{% url 'dashboard:history' loan_type %}">Başka bir iş seç</a></p>
 {% if report.status == "REJECTED" %}
 <div class="note note-bad">
-  Hatalar düzeltilmeden bu sürüm yayımlanmaz. {% if state.active_version %}Sürüm {{ state.active_version }} yayında ve değişmedi.{% endif %}
+  {# An old job can be opened too: then a later version may already be live. #}
+  {% if state.active_version and state.active_version >= report.source_version %}
+  Bu iş, sürümü hatalı veri içerdiği için yayımlamadı. Şu anda sürüm {{ state.active_version }} yayında.
+  {% else %}
+  Hatalar düzeltilmeden bu sürüm yayımlanmaz. {% if state.active_version %}Sürüm {{ state.active_version }} yayında kalmaya devam ediyor.{% endif %}
   Dosyaları düzeltip yeniden yükleyin.
+  {% endif %}
 </div>
 {% endif %}
 {% for severity, rules in groups %}

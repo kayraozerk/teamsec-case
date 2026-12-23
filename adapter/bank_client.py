@@ -348,6 +348,8 @@ class BankClient:
             self._check_status(response)
         except (_Retryable, httpx.TransportError) as exc:
             raise BankUnavailable(f"Upload failed: {type(exc).__name__}") from None
+        except httpx.DecodingError:
+            raise _malformed("body does not match its Content-Encoding") from None
         body = _json_object(response.content)
         if not all(_is_int(body.get(k), 0) for k in ("version", "credit_rows", "payment_rows")):
             raise _malformed("upload answer has a missing or wrong-typed field")
