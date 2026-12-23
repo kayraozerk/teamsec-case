@@ -2,29 +2,23 @@
 
 RULE (AGENTS.md): the assertions mirror the task text. Fix the code, never the assertions.
 
-They were written before the code and start RED (xfail strict). When they pass for real, the
-`pending` marker below is removed; the assertions stay as they are.
+They run the whole chain: simulated bank over HTTP -> `sync_worker --once` -> Rust program ->
+PostgreSQL -> API. NEDEN no skip if the Rust binary is missing: these four must never be green
+without having run.
 """
 
 import pytest
 
 from tests.scenarios.factory import build_snapshot, make_invalid
 
-# NEDEN strict xfail: CI stays green while the system is being built, but the moment a
-# scenario starts passing, strict mode turns it into a failure, so nobody forgets to
-# remove the marker and the scenarios become real, blocking tests.
-pending = pytest.mark.xfail(
-    strict=True,
-    # NEDEN raises: only "not built yet" (NotImplementedError) or a failing assertion count
-    # as expected failures; a bug inside the test itself (e.g. TypeError) still fails CI.
-    raises=(NotImplementedError, AssertionError),
-    reason="RED until WP10/WP11/WP16 (plan §13: 24 Dec)",
-)
+# NEDEN transaction=True: the worker commits for real, and the API must see the committed data.
+# The list names every app whose tables a request or a job touches (they are emptied afterwards).
+APPS = ["adapter", "django.contrib.auth", "django.contrib.contenttypes", "django.contrib.sessions"]
+pytestmark = pytest.mark.django_db(transaction=True, available_apps=APPS)
 
 TENANTS = ("BANK001", "BANK002", "BANK003")
 
 
-@pending
 def test_scenario_1_tenant_isolation(harness):
     """3 tenant için veri yükle -> BANK001 verisi çekerken BANK002 verisi GELMEMELI"""
     # Same loan ids in all three banks, different amounts → any leak is visible in values.
@@ -50,7 +44,6 @@ def test_scenario_1_tenant_isolation(harness):
     assert amount_profile["max"] == "22222.00"
 
 
-@pending
 def test_scenario_2_retail_commercial_separate(harness):
     """Bir tenant için RETAIL + COMMERCIAL yükle -> İkisi de ayrı çekilebilmeli"""
     retail = build_snapshot("RETAIL", 30, id_prefix="LOAN_R")
@@ -77,7 +70,6 @@ def test_scenario_2_retail_commercial_separate(harness):
     assert len(harness.all_rows("BANK001", "COMMERCIAL")) == 20
 
 
-@pending
 def test_scenario_3_replace_not_append(harness):
     """1000 kredi yükle, sonra 2000 yükle -> Warehouse'da 2000 olmalı (3000 değil)"""
     v1 = build_snapshot("RETAIL", 1000, id_prefix="LOAN_A")
@@ -109,7 +101,6 @@ def test_scenario_3_replace_not_append(harness):
     assert profiling["datasets"]["credit"]["row_count"] == 2000
 
 
-@pending
 def test_scenario_4_invalid_keeps_old(harness):
     """Geçerli veri yükle, sonra geçersiz yükle -> Eski veri korunmalı"""
     valid = build_snapshot("RETAIL", 50, amount=12346)
