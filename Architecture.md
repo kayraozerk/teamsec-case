@@ -1,6 +1,6 @@
 # Sistem Mimarisi
 
-> **Durum:** Banka, banka istemcisi, Rust normalizer, atomik yayın fonksiyonu, profiling ve okuma API'si hazır. Worker, iş kuyruğu, yeniden deneme, `POST /api/sync` ve web arayüzü geliştiriliyor; bu parçalar için belge hedef tasarımı anlatır.
+> **Durum:** Banka, banka istemcisi, Rust normalizer, atomik yayın fonksiyonu, worker, iş kuyruğu, yeniden deneme, `POST /api/sync`, profiling ve okuma API'si hazır. Web arayüzü geliştiriliyor; o parça için belge hedef tasarımı anlatır.
 
 ## 1. Amaç
 
@@ -94,6 +94,7 @@ Yükleme, indirme, Rust ve `COPY` katmanları akış hâlinde çalışır; dosya
 
 ## 10. Bilinen sınırlar
 
-- Tek worker süreci vardır.
+- Veritabanı başına tek worker çalışır; ikincisi kilidi alamaz ve hata koduyla kapanır. İşler sırayla yapıldığı için çok yavaş inen bir dosya diğer bankaları geciktirir. İndirme süresi sınırlıdır (200 MiB için yaklaşık 28 dakika).
+- Cevabın HTTP başlıklarını bayt bayt gönderen bozuk bir banka süre sınırına takılmaz ve worker'ı bekletir. Veri etkilenmez.
 - Yalnız CR ile satır sonlandıran dosyalar reddedilir.
 - Eski sürümler ambarda tutulmaz; banka son üç sürümü saklar.

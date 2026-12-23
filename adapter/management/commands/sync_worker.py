@@ -13,9 +13,10 @@ import signal
 import time
 from datetime import datetime
 
+import psycopg
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
-from django.db import connection
+from django.db import DatabaseError, connection
 from django.utils import timezone
 
 from adapter.bank_client import BankClient, BankError
@@ -60,7 +61,10 @@ class Command(BaseCommand):
         self.lock = WorkerLock()
         bank = BankClient(settings.BANK_BASE_URL, settings.BANK_KEYS)
         try:
-            self.take_over()
+            try:
+                self.take_over()
+            except (DatabaseError, psycopg.Error) as exc:
+                raise CommandError(f"cannot use the database: {describe(exc)}") from exc
             if once:
                 self.scan_all(bank)
                 self.drain(bank)

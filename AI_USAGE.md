@@ -4,7 +4,7 @@
 
 | Araç | Kullanıldığı iş |
 |---|---|
-| Claude Code (Opus) | Mimari, proje iskeleti (Django, Docker, CI), senaryo testleri, alan sözleşmesi, Rust normalizer, atomik yayın (`publish`), bağımsız kod ve güvenlik incelemesi |
+| Claude Code (Opus) | Mimari, proje iskeleti (Django, Docker, CI), senaryo testleri, alan sözleşmesi, Rust normalizer, atomik yayın (`publish`), sync kuyruğu ve worker, bağımsız kod ve güvenlik incelemesi |
 | Claude Code (Sonnet) | Gerçek veri profili, simüle banka, veritabanı şeması, kimlik doğrulama, banka istemcisi, profiling, okuma API'si |
 | Codex (GPT) | Plan taslakları ve eleştirileri; ikinci model olarak bağımsız inceleme (sözleşme vektörleri, Rust normalizer, profiling, `publish`) |
 
@@ -35,6 +35,8 @@
 | İndirmede yalnız bazı hatalarda geçici dosyayı silmek | Kesinti veya dolu disk yarım dosya bırakıyordu | Bağımsız inceleme | Her durumda temizlik (`try/finally`) |
 | Ret raporu yazılırken işin bankası denetlenmiyordu | Yanlış parametreyle bir bankanın hata örnekleri diğerine yazılabilirdi | Codex incelemesi | `publish` ile ortak kontrol |
 | Hatalı hücre değerini olduğu gibi JSONB'ye yazmak | NUL karakteri raporun kaydını engelliyordu | İki inceleme de ayrı ayrı buldu | Karakter görünür biçimde yazılıyor |
+| Worker'ın kuyruk boşalana kadar yeni sürümlere bakmaması | Sürekli sync isteyen bir banka, diğerlerinin güncellenmesini durdurabilirdi | Bağımsız inceleme, gerçek worker'a sürekli istek gönderdi | Bankalar düzenli aralıkla soruluyor, iki soru arasında bir iş çalışıyor |
+| Cevap vermeyen bankayı her listede tekrar tekrar denemek | Tek bir sessiz banka, diğerlerini dakikalarca bekletiyordu | Bağımsız inceleme, sanal saatle ölçtü | Taramada tek istek ve 5 saniye sınırı |
 | Mükerrer kredide bütün çapraz kontrolleri çalıştırmak | Eşleşme sayısı patlayıp zaman aşımına yol açabilirdi | Codex incelemesi | Mükerrer bulununca bu kontroller atlanıyor |
 
 İnceleme çıktısı da sorgulandı: Codex'in bir test satırı hakkındaki uyarısı, dosyanın baytlarına bakılınca yanlış alarm çıktı ve uygulanmadı.

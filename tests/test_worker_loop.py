@@ -6,8 +6,9 @@ import sys
 import tempfile
 
 import httpx
+import psycopg
 import pytest
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.db import connection
 from django.utils import timezone
 
@@ -364,3 +365,21 @@ def test_startup_removes_only_our_own_leftovers(tmp_path, monkeypatch):
     call_command("sync_worker", "--once")
     assert not leftover.exists()
     assert foreign.exists() and old_style.exists()
+
+
+def test_every_database_has_its_own_folder(tmp_path, monkeypatch):
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    parents = set()
+    for name in ("team_a", "team-a", "team_b"):
+        monkeypatch.setitem(connection.settings_dict, "NAME", name)
+        parents.add(workspace._parent())
+    assert len(parents) == 3
+
+
+def test_unreachable_database_at_startup_is_a_short_message(monkeypatch):
+    def refuse(self):
+        raise psycopg.OperationalError("connection refused")
+
+    monkeypatch.setattr(WorkerLock, "ensure", refuse)
+    with pytest.raises(CommandError, match="cannot use the database"):
+        call_command("sync_worker", "--once")

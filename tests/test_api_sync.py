@@ -143,6 +143,23 @@ def test_post_loses_the_race_against_the_worker(monkeypatch, newest):
     assert (answer.json()["status"], answer.json()["deduplicated"]) == ("RUNNING", True)
 
 
+def test_post_is_not_lost_when_the_scan_fails_at_the_same_moment(monkeypatch):
+    """The scan records another failed attempt between our look at the job and our write."""
+    open_job("BANK001", "RETAIL", "SCHEDULED")
+    fail_job(claim_next_job(), "BANK_UNAVAILABLE")
+    original = job_queue.newest_job
+
+    def scan_is_faster(*slot):
+        monkeypatch.setattr(job_queue, "newest_job", original)
+        seen = original(*slot)
+        job_queue.record_failed_scan(*slot, "BANK_UNAVAILABLE")
+        return seen
+
+    monkeypatch.setattr(job_queue, "newest_job", scan_is_faster)
+    answer = _post(_client())
+    assert (answer.status_code, answer.json()["status"]) == (202, "QUEUED")
+
+
 def test_tenant_without_state_rows_can_sync(bank_url):
     DatasetState.unscoped.filter(tenant_id="BANK001").delete()
     upload(bank_url, VALID)

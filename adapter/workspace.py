@@ -27,7 +27,7 @@ def _parent() -> Path:
     # NEDEN one parent per database: the worker lock is per database too, so every folder in
     # here belongs to us or to a dead worker. Workers of other databases have their own parent.
     db = connection.settings_dict
-    name = re.sub(r"[^A-Za-z0-9]+", "-", f"{db['HOST']}-{db['PORT']}-{db['NAME']}")
+    name = re.sub(r"[^A-Za-z0-9_]+", "-", f"{db['HOST']}-{db['PORT']}-{db['NAME']}")
     parent = Path(tempfile.gettempdir()) / f"teamsec-worker-{name}"
     parent.mkdir(mode=0o700, exist_ok=True)
     return parent

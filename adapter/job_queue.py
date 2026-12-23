@@ -62,18 +62,21 @@ def request_sync(tenant_id: str, loan_type: str) -> tuple[SyncJob, bool]:
     """POST /api/sync: (the job to follow, True if that job row already existed)."""
     # NEDEN: migration 0003 creates this row for the first tenants, nobody does for a new one.
     DatasetState.unscoped.get_or_create(tenant_id=tenant_id, loan_type=loan_type)
-    newest = newest_job(tenant_id, loan_type)
-    if newest and newest.status == SyncStatus.FAILED:
+    # NEDEN more than one look: between our look and our requeue() the scan can record another
+    # failed attempt on the same row. Without a second look the person's wish would be lost.
+    for _ in range(3):
+        newest = newest_job(tenant_id, loan_type)
         # NEDEN next_retry_at is not looked at: a person asking now skips the backoff (K18).
         # NEDEN MANUAL: the row may come from the schedule, and only a manual job may process a
         # rejected version again (sync.is_new).
-        requeue(newest, MANUAL)
-    elif newest and newest.status == SyncStatus.QUEUED:
+        if not newest or newest.status != SyncStatus.FAILED or requeue(newest, MANUAL):
+            break
+    if newest and newest.status == SyncStatus.QUEUED:
         # Same reason: the person's wish must not be lost in a scheduled job. If the worker has
         # just claimed it, it runs as it is.
         with suppress(IllegalTransition):
             transition(newest, SyncStatus.QUEUED, SyncStatus.QUEUED, trigger=MANUAL)
-    elif newest is None or newest.status not in ACTIVE:
+    elif newest is None or newest.status not in (*ACTIVE, SyncStatus.FAILED):
         job = open_job(tenant_id, loan_type, MANUAL)
         if job:
             return job, False
