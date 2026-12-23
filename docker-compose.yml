@@ -5,7 +5,7 @@ name: teamsec
 # compose network services still use db:5432.
 x-app: &app
   build: .
-  image: teamsec-adapter:dev
+  image: ${COMPOSE_PROJECT_NAME:-teamsec}-adapter:dev
   env_file: .env
   environment: &app-env
     POSTGRES_HOST: db
@@ -48,7 +48,7 @@ services:
       DJANGO_SETTINGS_MODULE: config.settings_bank
     command: ["gunicorn", "config.wsgi_bank", "--bind", "0.0.0.0:8001", "--timeout", "300"]
     ports:
-      - "127.0.0.1:8001:8001"
+      - "127.0.0.1:${BANK_PORT:-8001}:8001"
     volumes:
       - bank_data:/data/bank
     healthcheck:
@@ -67,7 +67,7 @@ services:
     # somebody uploads two 256 MiB files.
     command: ["gunicorn", "config.wsgi", "--bind", "0.0.0.0:8000", "--timeout", "300", "--threads", "4"]
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${WEB_PORT:-8000}:8000"
     depends_on:
       migrate:
         condition: service_completed_successfully

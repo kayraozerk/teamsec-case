@@ -15,12 +15,21 @@ help:
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-12s %s\n", $$1, $$2}'
 
 env: ## Create .env from .env.example if missing
-	@test -f .env || { python3 -c "import secrets,pathlib;s=pathlib.Path('.env.example').read_text().replace('change-me-to-a-long-random-string',secrets.token_urlsafe(48));pathlib.Path('.env').write_text(s)" && echo "created .env with a random SECRET_KEY — change the passwords"; }
+	@test -f .env || { (umask 077; python3 -c "import re,secrets,pathlib;s=pathlib.Path('.env.example').read_text();pathlib.Path('.env').write_text(re.sub(r'change-me[\w-]*',lambda m:secrets.token_hex(32),s))") && echo "created .env with random passwords and keys"; }
 
 up: env ## Build and start db, migrate, bank, web, worker; wait for health
-	$(COMPOSE) up -d --build --wait
-	@curl -fsS http://localhost:8000/api/health && echo
-	@curl -fsS http://localhost:8001/bank/health && echo
+	@$(COMPOSE) up -d --build --wait || { $(COMPOSE) logs --tail=5 migrate; \
+		echo "Yukarıda 'password authentication failed' varsa veritabanı eski bir .env ile kurulmuş:"; \
+		echo "eski .env dosyasını geri koyun ya da 'make clean' ile bu projenin verisini silin."; exit 1; }
+	@echo "web:  http://$$($(COMPOSE) port web 8000)"
+	@echo "bank: http://$$($(COMPOSE) port bank 8001)"
+
+.PHONY: demo scenarios
+demo: up ## Stack + users + data for three banks (DATA=masked: the CSVs of data-link)
+	@python3 -m scripts.demo $(if $(filter masked,$(DATA)),--masked)
+
+scenarios: ## The 4 task scenarios over HTTP against the running stack, as a PASS/FAIL table
+	@python3 -m scripts.scenarios
 
 down: ## Stop the stack (keeps volumes)
 	$(COMPOSE) down
