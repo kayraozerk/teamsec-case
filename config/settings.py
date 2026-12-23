@@ -121,5 +121,7 @@ LOGGING = {
     "loggers": {
         "django": {"handlers": ["console"], "level": "INFO", "propagate": False},
         "django.server": {"handlers": ["console"], "level": "INFO", "propagate": False},
+        # NEDEN: at DEBUG level httpcore logs every request header, also the bank key.
+        "httpcore": {"level": "INFO"},
     },
 }

@@ -15,23 +15,22 @@ record_rejection() open their own durable transactions, which refuse to run insi
 from __future__ import annotations
 
 import logging
-import tempfile
 import time
 from contextlib import contextmanager
 from pathlib import Path
 
-from django.db import Error as DbError
 from django.db import connection
-from psycopg.errors import LockNotAvailable
 
-from adapter.bank_client import BankClient, BankError, Manifest, VersionGone
+from adapter.bank_client import BankClient, Manifest, VersionGone
 from adapter.contract import KINDS
+from adapter.failures import describe, error_code
 from adapter.findings import rust_findings
 from adapter.job_queue import SCHEDULED, fail_job, finish_unchanged, short_transaction
 from adapter.jobs import transition
 from adapter.models import DatasetState, SyncJob, SyncStage, SyncStatus
-from adapter.normalizer import NormalizerError, NormalizerResult, run_normalizer
+from adapter.normalizer import NormalizerResult, run_normalizer
 from adapter.warehouse import RejectSnapshot, StaleSnapshot, publish, record_rejection
+from adapter.workspace import job_folder
 
 logger = logging.getLogger(__name__)
 
@@ -40,16 +39,17 @@ def run_job(job: SyncJob, bank: BankClient) -> None:
     """Process one RUNNING job; every outcome, also a crash, ends in a final status."""
     timings: dict[str, int] = {}
     try:
-        # NEDEN `with`: the folder holds raw bank data; it is removed however the block ends.
-        with tempfile.TemporaryDirectory(prefix="teamsec-sync-") as folder:
+        with job_folder() as folder:
             _process(job, bank, Path(folder), timings)
     except Exception as exc:
         code = error_code(exc)
-        logger.error("job %s failed with %s", job.pk, code, exc_info=exc)
+        logger.error("job %s failed with %s: %s", job.pk, code, describe(exc))
+        logger.debug("job %s", job.pk, exc_info=exc)  # NEDEN only DEBUG: may quote cell values
         # NEDEN: if the database connection itself broke, a new one is needed to write FAILED.
         connection.close_if_unusable_or_obsolete()
         fail_job(job, code)
-    SyncJob.unscoped.filter(pk=job.pk).update(timings=timings)
+    # NEDEN attempts: the row may already belong to a newer attempt (see transition()).
+    SyncJob.unscoped.filter(pk=job.pk, attempts=job.attempts).update(timings=timings)
 
 
 def _process(job: SyncJob, bank: BankClient, folder: Path, timings: dict[str, int]) -> None:
@@ -102,16 +102,20 @@ def _process(job: SyncJob, bank: BankClient, folder: Path, timings: dict[str, in
             finish_unchanged(job, "STALE")
 
 
-def fetch_manifest(bank: BankClient, tenant_id: str, loan_type: str) -> Manifest | None:
+def fetch_manifest(
+    bank: BankClient, tenant_id: str, loan_type: str, retry: bool = True
+) -> Manifest | None:
     """The bank's current manifest, or None if it has never published this slot."""
+    state = DatasetState.objects.for_tenant(tenant_id).filter(loan_type=loan_type)
     try:
-        manifest = bank.get_manifest(tenant_id, loan_type)
+        manifest = bank.get_manifest(tenant_id, loan_type, retry)
     except VersionGone:
-        # NEDEN not a failure: for the manifest URL a 404 only means "nothing published yet".
-        # For a file download it means the version was deleted, and there it does fail the job.
+        # NEDEN two meanings of a 404: before the first snapshot it is normal. But if we have
+        # live data from this slot, the bank has lost something, and people should see that.
+        if state.filter(active_version__isnull=False).exists():
+            raise
         return None
     with short_transaction():
-        state = DatasetState.objects.for_tenant(tenant_id).filter(loan_type=loan_type)
         state.update(last_seen_version=manifest.version)
     return manifest
 
@@ -126,17 +130,6 @@ def is_new(version: int, tenant_id: str, loan_type: str, trigger: str) -> bool:
         # got a new alias (K18).
         done = max(done, state.last_processed_version or 0)
     return version > done
-
-
-def error_code(exc: Exception) -> str:
-    """The stable code for ctl_sync_job.error_code (table in plan §4.6)."""
-    if isinstance(exc, BankError | NormalizerError):
-        return exc.code
-    if isinstance(exc.__cause__, LockNotAvailable):  # Django keeps psycopg's error as the cause
-        return "LOCK_TIMEOUT"
-    if isinstance(exc, DbError | OSError):  # COPY failed, connection lost, disk full
-        return "STORAGE_ERROR"
-    return "INTERNAL_ERROR"
 
 
 def _normalize(loan_type: str, kind: str, folder: Path) -> NormalizerResult:

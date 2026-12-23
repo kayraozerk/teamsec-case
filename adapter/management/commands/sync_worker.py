@@ -1,12 +1,17 @@
 """The worker process (plan §4.3, cards K05 and K18): find new snapshots and run the jobs.
 
-One round = close jobs a dead worker left behind (only when needed), look at the bank's
-manifests (every --interval seconds), then run everything in the queue.
+The loop, once a second:
+    if --interval seconds have passed: ask the bank about every slot, run a job between two slots
+    then run the jobs that are queued, but stop as soon as the next look at the bank is due
+
+NEDEN mixed like this: neither a silent bank nor a tenant that asks for a sync again and again
+may keep the other tenants waiting.
 """
 
 import logging
 import signal
 import time
+from datetime import datetime
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
@@ -14,6 +19,7 @@ from django.db import connection
 from django.utils import timezone
 
 from adapter.bank_client import BankClient, BankError
+from adapter.failures import describe
 from adapter.job_queue import (
     ACTIVE,
     SCHEDULED,
@@ -21,11 +27,14 @@ from adapter.job_queue import (
     newest_job,
     open_job,
     reap_abandoned,
+    record_failed_scan,
     requeue,
 )
 from adapter.models import DatasetState, SyncStatus
 from adapter.normalizer import MissingBinary, check_binary
 from adapter.sync import fetch_manifest, is_new, run_job
+from adapter.worker_lock import AnotherWorker, WorkerLock
+from adapter.workspace import remove_leftovers
 
 logger = logging.getLogger(__name__)
 
@@ -47,15 +56,19 @@ class Command(BaseCommand):
         except MissingBinary as exc:
             raise CommandError(str(exc)) from exc
         self.stopping = False
-        self.reap_needed = True  # RUNNING jobs at startup belong to a worker that died
+        self.must_clean_up = False
+        self.lock = WorkerLock()
         bank = BankClient(settings.BANK_BASE_URL, settings.BANK_KEYS)
         try:
+            self.take_over()
             if once:
-                self.run_round(bank, scan=True)
+                self.scan_all(bank)
+                self.drain(bank)
             else:
                 self.run_forever(bank, interval)
         finally:
             bank.close()
+            self.lock.release()
 
     def run_forever(self, bank: BankClient, interval: int) -> None:
         # NEDEN only a flag: the running job is finished first, then the loop ends. If Docker
@@ -65,29 +78,35 @@ class Command(BaseCommand):
         logger.info("worker started, looking at the bank every %s s", interval)
         next_scan = 0.0
         while not self.stopping:
-            scan = time.monotonic() >= next_scan
-            if scan:
-                next_scan = time.monotonic() + interval
             try:
-                self.run_round(bank, scan)
-            except Exception:
-                # E.g. the database is down. NEDEN reap: the job we were running may still say
-                # RUNNING because we could not write its failure.
-                logger.exception("worker round failed, next try in %s s", interval)
-                connection.close_if_unusable_or_obsolete()
-                self.reap_needed = True
+                if time.monotonic() >= next_scan:
+                    next_scan = time.monotonic() + interval
+                    self.scan_all(bank)
+                self.drain(bank, until=next_scan)
+            except AnotherWorker:
+                raise
+            except Exception as exc:
+                # E.g. the database is down. The job we were running may still say RUNNING,
+                # because we could not write its failure: take_over() has to close it.
+                logger.error("round failed, next try in %s s: %s", interval, describe(exc))
+                self._forget_broken_connection()
+                self.must_clean_up = True
                 self._pause(interval)
             self._pause(QUEUE_POLL_S)
         logger.info("worker stopped")
 
-    def run_round(self, bank: BankClient, scan: bool) -> None:
-        if self.reap_needed:
+    def take_over(self) -> None:
+        """Make sure we are the only worker, and tidy up after the one before us.
+
+        Called before every piece of work: if the lock's connection broke, the lock is taken
+        again, or, if another worker was faster, this process ends (AnotherWorker).
+        """
+        if self.lock.ensure():
+            self.must_clean_up = True
+        if self.must_clean_up:
             reap_abandoned()
-            self.reap_needed = False
-        if scan:
-            self.scan_all(bank)
-        while not self.stopping and (job := claim_next_job()):
-            run_job(job, bank)
+            remove_leftovers()
+            self.must_clean_up = False
 
     def scan_all(self, bank: BankClient) -> None:
         # NEDEN from the table: the slots are data (migration 0003), not a list in the code.
@@ -95,11 +114,34 @@ class Command(BaseCommand):
         for tenant_id, loan_type in list(slots.values_list("tenant_id", "loan_type")):
             if self.stopping:
                 return
+            self.take_over()
             try:
                 scan_slot(bank, tenant_id, loan_type)
-            except Exception:  # NEDEN: a problem with one slot must not hide the other five
-                logger.exception("scan of %s/%s failed", tenant_id, loan_type)
-                connection.close_if_unusable_or_obsolete()
+            except Exception as exc:  # NEDEN: one broken slot must not hide the other five
+                logger.error("scan of %s/%s failed: %s", tenant_id, loan_type, describe(exc))
+                self._forget_broken_connection()
+            self.run_next_job(bank)
+
+    def drain(self, bank: BankClient, until: float = float("inf")) -> None:
+        """Run the jobs that are queued now; leave early when the next scan is due."""
+        # NEDEN "queued now": jobs that arrive meanwhile wait for the next call. Otherwise a
+        # tenant that keeps asking would keep us here, and `--once` would never end.
+        now = timezone.now()
+        while self.run_next_job(bank, queued_until=now) and time.monotonic() < until:
+            pass
+
+    def run_next_job(self, bank: BankClient, queued_until: datetime | None = None) -> bool:
+        if self.stopping:
+            return False
+        self.take_over()
+        job = claim_next_job(queued_until)
+        if job is None:
+            return False
+        run_job(job, bank)
+        return True
+
+    def _forget_broken_connection(self) -> None:
+        connection.close_if_unusable_or_obsolete()  # Django then opens a new one when needed
 
     def _request_stop(self, signum, frame) -> None:
         self.stopping = True
@@ -112,24 +154,23 @@ class Command(BaseCommand):
 
 
 def scan_slot(bank: BankClient, tenant_id: str, loan_type: str) -> None:
-    """Queue a job if this slot needs one."""
+    """Ask the bank once about this slot and queue a job if there is something to do."""
     newest = newest_job(tenant_id, loan_type)
     if newest and newest.status in ACTIVE:
         return
-    if newest and newest.status == SyncStatus.FAILED:
-        # NEDEN the bank is not asked here: the retried job reads the manifest itself.
-        if _retry_is_due(tenant_id, loan_type):
-            requeue(newest, newest.trigger)
+    failed = newest is not None and newest.status == SyncStatus.FAILED
+    if failed and not _retry_is_due(tenant_id, loan_type):
         return
     try:
-        manifest = fetch_manifest(bank, tenant_id, loan_type)
-    except BankError:
-        # NEDEN a job: a failure is only visible to people as a job row. This job asks the bank
-        # once more; if that fails too, it becomes the one FAILED row of this outage.
-        logger.warning("no manifest for %s/%s", tenant_id, loan_type, exc_info=True)
-        open_job(tenant_id, loan_type, SCHEDULED)
+        # NEDEN no retry: we ask again in the next scan anyway, and five other slots are waiting.
+        manifest = fetch_manifest(bank, tenant_id, loan_type, retry=False)
+    except BankError as exc:
+        logger.warning("no manifest for %s/%s: %s", tenant_id, loan_type, exc.code)
+        record_failed_scan(tenant_id, loan_type, exc.code)
         return
-    if manifest and is_new(manifest.version, tenant_id, loan_type, SCHEDULED):
+    if failed:
+        requeue(newest, newest.trigger)
+    elif manifest and is_new(manifest.version, tenant_id, loan_type, SCHEDULED):
         open_job(tenant_id, loan_type, SCHEDULED)
 
 

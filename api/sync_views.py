@@ -42,8 +42,9 @@ class SyncJobView(APIView):
         # NEDEN for_tenant: a job of another bank is "not found" (404), exactly like an id that
         # does not exist, so nobody can find out which job ids are real.
         job = SyncJob.objects.for_tenant(tenant_id).get(pk=_parse_uuid(job_id))
-        state = DatasetState.objects.for_tenant(tenant_id).get(loan_type=job.loan_type)
-        has_data = state.active_version is not None
+        # NEDEN first(), not get(): a tenant may not have the state row yet; its job exists.
+        state = DatasetState.objects.for_tenant(tenant_id).filter(loan_type=job.loan_type).first()
+        active_version = state.active_version if state else None
         return Response(
             {
                 "job_id": str(job.pk),
@@ -54,8 +55,9 @@ class SyncJobView(APIView):
                 "stage": job.stage,
                 "attempts": job.attempts,
                 "source_version": job.source_version,
-                "active_version": state.active_version,
-                "previous_data_preserved": has_data and job.status in KEEPS_OLD_DATA,
+                "active_version": active_version,
+                "previous_data_preserved": active_version is not None
+                and job.status in KEEPS_OLD_DATA,
                 "error_code": job.error_code,
                 "error_message": job.error_message,
                 "engine": job.engine,

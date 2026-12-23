@@ -8,12 +8,13 @@ from django.core.management import call_command
 from django.db import connection
 from rest_framework.test import APIClient
 
-from adapter import sync
-from adapter.job_queue import claim_next_job, fail_job
+from adapter import job_queue, sync
+from adapter.job_queue import claim_next_job, fail_job, open_job, requeue
 from adapter.keys import generate_api_key
-from adapter.models import SyncJob, Tenant
+from adapter.models import DatasetState, SyncJob, Tenant, ValidationSummary
 from adapter.normalizer import ProcessorError
 from scripts.check_rust_real import resolve_binary
+from tests.publish_helpers import running_job
 from tests.sync_helpers import INVALID, VALID, running_bank, upload
 
 # NEDEN more than ["adapter"]: the request goes through Django's auth and session middleware.
@@ -111,6 +112,51 @@ def test_post_after_failure_uses_the_same_row_now():
     assert claim_next_job().attempts == 2
 
 
+def test_post_turns_a_waiting_scheduled_job_into_a_manual_one():
+    waiting = open_job("BANK001", "RETAIL", "SCHEDULED")
+    answer = _post(_client()).json()
+    assert (answer["job_id"], answer["deduplicated"]) == (str(waiting.pk), True)
+    # MANUAL matters: only then may the job load a version that was rejected before.
+    assert claim_next_job().trigger == "MANUAL"
+
+
+@pytest.mark.parametrize("newest", ["FAILED", "QUEUED"])
+def test_post_loses_the_race_against_the_worker(monkeypatch, newest):
+    """Between our look at the newest job and our write, the worker takes that job."""
+    job = open_job("BANK001", "RETAIL", "SCHEDULED")
+    if newest == "FAILED":
+        fail_job(claim_next_job(), "BANK_UNAVAILABLE")
+    original = job_queue.newest_job
+
+    def worker_is_faster(*slot):
+        monkeypatch.setattr(job_queue, "newest_job", original)
+        seen = original(*slot)
+        if newest == "FAILED":
+            requeue(seen, "SCHEDULED")
+        claim_next_job()
+        return seen
+
+    monkeypatch.setattr(job_queue, "newest_job", worker_is_faster)
+    answer = _post(_client())
+    assert answer.status_code == 202
+    assert answer.json()["job_id"] == str(job.pk)
+    assert (answer.json()["status"], answer.json()["deduplicated"]) == ("RUNNING", True)
+
+
+def test_tenant_without_state_rows_can_sync(bank_url):
+    DatasetState.unscoped.filter(tenant_id="BANK001").delete()
+    upload(bank_url, VALID)
+    assert _sync(_client())["status"] == "SUCCEEDED"
+
+
+def test_job_is_visible_without_a_state_row():
+    client = _client()
+    url = _post(client).json()["status_url"]
+    DatasetState.unscoped.filter(tenant_id="BANK001").delete()
+    response = client.get(url)
+    assert (response.status_code, response.json()["active_version"]) == (200, None)
+
+
 def test_foreign_tenant_403_and_no_job():
     response = _post(_client("BANK001"), tenant_id="BANK002")
     assert response.status_code == 403
@@ -165,6 +211,22 @@ def test_rejected_job_reports_rules_and_kept_data(bank_url):
     rule = validation["rules"][0]
     assert (rule["rule_id"], rule["severity"], rule["file"]) == ("N003", "ERROR", "payment")
     assert rule["count"] == 1 and rule["samples"][0]["value"] == "20250230"
+
+
+def test_only_warnings_are_counted_as_warnings():
+    job = running_job("BANK001", "RETAIL")
+    for rule, severity in (("N002", "FIX"), ("X016", "WARNING"), ("X003", "ERROR")):
+        ValidationSummary.unscoped.create(
+            job=job,
+            tenant_id="BANK001",
+            loan_type="RETAIL",
+            rule_id=rule,
+            severity=severity,
+            file="payment",
+            count=5,
+        )
+    validation = _client().get(f"/api/sync/{job.pk}").json()["validation"]
+    assert (validation["errors"], validation["warnings"], len(validation["rules"])) == (1, 1, 3)
 
 
 def test_first_snapshot_rejected_has_no_previous_data(bank_url):

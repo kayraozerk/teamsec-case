@@ -1,5 +1,6 @@
 """WP10: one job from start to end; every row of plan §4.6 has its status and error code."""
 
+import logging
 import tempfile
 from datetime import timedelta
 
@@ -9,8 +10,15 @@ from django.db import connection
 from django.utils import timezone
 
 from adapter import job_queue, sync, warehouse
-from adapter.bank_client import BankError
-from adapter.job_queue import MESSAGES, claim_next_job, fail_job, open_job
+from adapter.bank_client import BankClient, BankError
+from adapter.failures import MESSAGES
+from adapter.job_queue import (
+    claim_next_job,
+    fail_job,
+    open_job,
+    reap_abandoned,
+    request_sync,
+)
 from adapter.jobs import IllegalTransition, transition
 from adapter.models import DatasetState, SyncJob, SyncStage, SyncStatus, ValidationSummary
 from adapter.normalizer import NormalizerError, ProcessorError, ProcessorTimeout
@@ -40,7 +48,7 @@ def temp_root(tmp_path, monkeypatch):
     root.mkdir()
     monkeypatch.setattr(tempfile, "tempdir", str(root))
     yield root
-    assert list(root.iterdir()) == []
+    assert list(root.glob("*/*")) == []  # only the empty parent folder may stay
 
 
 def _bank(snapshot, version, csv_response=None, calls=None):
@@ -229,8 +237,29 @@ def test_error_message_never_holds_data(monkeypatch, caplog, error, code):
     job = run_new_job(_bank(VALID, 1))
     _assert_failed(job, code)
     assert "CUST_SECRET" not in str(SyncJob.unscoped.values().get())
-    assert "CUST_SECRET" in caplog.text  # the worker log has it, together with the job id
-    assert str(job.pk) in caplog.text
+    # The log says which job, what and where, but not the text of the exception.
+    assert "CUST_SECRET" not in caplog.text
+    assert f"job {job.pk} failed with {code}: {type(error).__name__} at " in caplog.text
+
+
+def test_database_detail_is_logged_at_debug_level_only(monkeypatch, caplog):
+    def quote_a_cell():
+        with connection.cursor() as cur:
+            cur.execute("SELECT 'CUST_SECRET'::int")
+
+    monkeypatch.setattr(warehouse, "_after_delete_hook", quote_a_cell)
+    _assert_failed(run_new_job(_bank(VALID, 1)), "STORAGE_ERROR")
+    assert "DataError <- InvalidTextRepresentation at test_sync_state.py:" in caplog.text
+    assert "CUST_SECRET" not in caplog.text
+
+    with caplog.at_level(logging.DEBUG, logger="adapter.sync"):
+        run_new_job(_bank(VALID, 1))
+    assert "CUST_SECRET" in caplog.text
+
+
+def test_debug_logging_never_shows_request_headers(caplog):
+    with caplog.at_level(logging.DEBUG):  # httpcore would log them, with the bank key
+        assert not logging.getLogger("httpcore.http11").isEnabledFor(logging.DEBUG)
 
 
 def test_every_error_code_has_a_message():
@@ -276,7 +305,7 @@ def test_lost_database_connection_is_recorded(v1_live, monkeypatch, moment):
             cur.execute("SELECT pg_backend_pid()")
             pid = cur.fetchone()[0]
         with second_connection() as other:
-            other.execute("SELECT pg_terminate_backend(%s)", [pid])
+            other.execute("SELECT pg_terminate_backend(%s, 5000)", [pid])
 
     if moment == "inside publish":
         monkeypatch.setattr(warehouse, "_after_delete_hook", kill_our_connection)
@@ -294,6 +323,60 @@ def test_job_closed_by_someone_else_stops_quietly(v1_live, monkeypatch):
     job = run_new_job(_bank(VALID_2, 2))
     _assert_failed(job, "ABANDONED")  # not overwritten by the job that lost
     assert slot_contents() == v1_live
+
+
+def test_reaped_job_stops_before_the_next_step(v1_live, monkeypatch):
+    """Not only publish() notices it: no Rust run for a job that is no longer ours."""
+    monkeypatch.setattr(sync, "run_normalizer", lambda *a: pytest.fail("must not run"))
+    original = BankClient.download
+
+    def reap_then_download(self, *args):
+        for running in SyncJob.unscoped.filter(status="RUNNING"):
+            fail_job(running, "ABANDONED")
+        return original(self, *args)
+
+    monkeypatch.setattr(BankClient, "download", reap_then_download)
+    _assert_failed(run_new_job(_bank(VALID_2, 2)), "ABANDONED")
+
+
+# ---- two attempts on the same row --------------------------------------------------------
+def _second_attempt():
+    """What happens when a worker is wrongly taken for dead: reaped, asked for again, claimed."""
+    reap_abandoned()
+    request_sync("BANK001", "RETAIL")
+    return claim_next_job()
+
+
+def test_old_attempt_cannot_publish_under_the_new_one(v1_live, monkeypatch):
+    attempts = []
+    _before(monkeypatch, "publish", lambda: attempts.append(_second_attempt()))
+    old = run_new_job(_bank(VALID_2, 2))
+    [new] = attempts
+    assert (new.pk, new.attempts) == (old.pk, 2)
+    assert (old.status, old.stage, old.timings) == ("RUNNING", "FETCHING", {})  # untouched
+    assert slot_contents() == v1_live
+
+
+def test_old_attempt_cannot_fail_the_new_one(v1_live, monkeypatch):
+    def fail_after_takeover(*args):
+        _second_attempt()
+        raise ProcessorError("the old attempt breaks")
+
+    monkeypatch.setattr(sync, "run_normalizer", fail_after_takeover)
+    job = run_new_job(_bank(VALID_2, 2))
+    assert (job.status, job.attempts, job.error_code) == ("RUNNING", 2, None)
+
+
+# ---- unusual states of a slot ------------------------------------------------------------
+def test_manifest_404_with_live_data_is_a_failure(v1_live):
+    job = run_new_job(fake_bank(lambda request: httpx.Response(404)))
+    _assert_failed(job, "VERSION_GONE")
+    assert slot_contents() == v1_live
+
+
+def test_missing_state_row_does_not_break_the_worker():
+    DatasetState.unscoped.filter(tenant_id="BANK001").delete()
+    _assert_failed(run_new_job(_bank(VALID, 1)), "INTERNAL_ERROR")
 
 
 # ---- backoff -----------------------------------------------------------------------------

@@ -264,6 +264,8 @@ def restore_signals():
 def test_sigterm_finishes_the_job_and_stops(bank_url, monkeypatch, restore_signals):
     upload(bank_url, VALID, "BANK001")
     upload(bank_url, VALID, "BANK002")
+    request_sync("BANK001", "RETAIL")
+    request_sync("BANK002", "RETAIL")
     original = sync_worker.run_job
 
     def sigterm_then_run(job, bank):
@@ -289,7 +291,14 @@ def test_worker_survives_a_failed_round(bank_url, monkeypatch, restore_signals):
         original(job, bank)
         os.kill(os.getpid(), signal.SIGTERM)
 
+    pauses = []
+
+    def pause_without_waiting(self, seconds):
+        pauses.append(seconds)
+        self.stopping = self.stopping or len(pauses) > 20  # a broken worker must not loop forever
+
     monkeypatch.setattr(sync_worker, "run_job", crash_once)
+    monkeypatch.setattr(sync_worker.Command, "_pause", pause_without_waiting)
     monkeypatch.setattr(job_queue, "FIRST_RETRY_S", 0)
     call_command("sync_worker", "--interval", "0")
     [job] = _jobs()

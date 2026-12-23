@@ -4,19 +4,23 @@ The rules, in one place:
 * A slot = (tenant_id, loan_type) has at most one QUEUED/RUNNING job (index `one_active_job`).
 * If the NEWEST job of a slot is FAILED, that failure is "open": the next attempt, automatic or
   manual, uses the same row again, so a bank outage of hours is one row and not hundreds.
+  `attempts` counts them; all times and results in the row are those of the latest attempt.
+* Jobs run in the order in which they were queued.
 * Status changes go through jobs.transition() only.
 """
 
 from __future__ import annotations
 
 import logging
-from contextlib import contextmanager
-from datetime import timedelta
+from contextlib import contextmanager, suppress
+from datetime import datetime, timedelta
 
+from django.core.exceptions import ObjectDoesNotExist
 from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.db.models import F
 from django.utils import timezone
 
+from adapter.failures import MESSAGES, describe
 from adapter.jobs import IllegalTransition, transition
 from adapter.models import DatasetState, SyncJob, SyncStage, SyncStatus
 from adapter.warehouse import LOCK_TIMEOUT
@@ -27,25 +31,6 @@ MANUAL, SCHEDULED = "MANUAL", "SCHEDULED"
 ACTIVE = (SyncStatus.QUEUED, SyncStatus.RUNNING)
 FIRST_RETRY_S = 30
 LONGEST_RETRY_S = 600
-
-# NEDEN fixed texts: str(exception) can quote cell values (Rust's stderr, PostgreSQL's DETAIL).
-# These columns are shown by the API, so only text that was written here is ever stored. The
-# full exception goes to the worker log, next to the job id.
-MESSAGES = {
-    "BANK_UNAVAILABLE": "The bank could not be reached or gave no usable answer.",
-    "BANK_AUTH": "The bank refused the adapter's credential.",
-    "TRUNCATED_PAYLOAD": "A downloaded file does not match the bank's manifest.",
-    "VERSION_GONE": "The bank no longer offers this snapshot version.",
-    "PROCESSOR_ERROR": "loan-normalizer stopped with an error.",
-    "PROCESSOR_TIMEOUT": "loan-normalizer did not finish in time.",
-    "STORAGE_ERROR": "Writing to the disk or the database failed.",
-    "LOCK_TIMEOUT": "Another transaction kept the dataset locked for too long.",
-    "ABANDONED": "The worker stopped while it was processing this job.",
-    "INTERNAL_ERROR": "Unexpected error; the worker log has the details.",
-    # Reasons of an UNCHANGED job:
-    "STALE": "A newer version went live while this job was running.",
-    "NO_SNAPSHOT": "The bank has not published a snapshot yet.",
-}
 
 # What a new attempt on an old row must forget about the previous attempt.
 FRESH_ATTEMPT = {
@@ -75,12 +60,19 @@ def newest_job(tenant_id: str, loan_type: str) -> SyncJob | None:
 # ---- asking for work ---------------------------------------------------------------------
 def request_sync(tenant_id: str, loan_type: str) -> tuple[SyncJob, bool]:
     """POST /api/sync: (the job to follow, True if that job row already existed)."""
+    # NEDEN: migration 0003 creates this row for the first tenants, nobody does for a new one.
+    DatasetState.unscoped.get_or_create(tenant_id=tenant_id, loan_type=loan_type)
     newest = newest_job(tenant_id, loan_type)
     if newest and newest.status == SyncStatus.FAILED:
         # NEDEN next_retry_at is not looked at: a person asking now skips the backoff (K18).
         # NEDEN MANUAL: the row may come from the schedule, and only a manual job may process a
         # rejected version again (sync.is_new).
         requeue(newest, MANUAL)
+    elif newest and newest.status == SyncStatus.QUEUED:
+        # Same reason: the person's wish must not be lost in a scheduled job. If the worker has
+        # just claimed it, it runs as it is.
+        with suppress(IllegalTransition):
+            transition(newest, SyncStatus.QUEUED, SyncStatus.QUEUED, trigger=MANUAL)
     elif newest is None or newest.status not in ACTIVE:
         job = open_job(tenant_id, loan_type, MANUAL)
         if job:
@@ -104,35 +96,68 @@ def open_job(tenant_id: str, loan_type: str, trigger: str) -> SyncJob | None:
 
 def requeue(job: SyncJob, trigger: str) -> bool:
     """FAILED -> QUEUED on the same row; False if somebody else was faster."""
+    # NEDEN created_at: it is the place in the queue. With its old value a job that fails again
+    # and again would always be ahead of everybody who asked later.
+    fresh = FRESH_ATTEMPT | {"trigger": trigger, "created_at": timezone.now()}
     try:
         with transaction.atomic():
-            transition(job, SyncStatus.FAILED, SyncStatus.QUEUED, trigger=trigger, **FRESH_ATTEMPT)
+            transition(job, SyncStatus.FAILED, SyncStatus.QUEUED, **fresh)
         return True
     except (IllegalTransition, IntegrityError):
         return False
 
 
 # ---- doing the work ----------------------------------------------------------------------
-def claim_next_job() -> SyncJob | None:
-    """Move the oldest QUEUED job to RUNNING and return it."""
+def claim_next_job(queued_until: datetime | None = None) -> SyncJob | None:
+    """Move the longest waiting QUEUED job to RUNNING and return it.
+
+    NEDEN first in, first out is also fair: a tenant can have one job per loan type in the queue,
+    and when it asks again after that, it stands behind everybody who is already waiting.
+    """
     with transaction.atomic():
         # NEDEN SKIP LOCKED: a second worker does not wait for the row the first one is just
         # claiming; it takes the next job. The lock lasts only until this small COMMIT; from
         # then on status = RUNNING keeps others away.
         queued = SyncJob.unscoped.select_for_update(skip_locked=True)
-        job = queued.filter(status=SyncStatus.QUEUED).order_by("created_at").first()
-        if job is None:
-            return None
-        transition(
-            job,
-            SyncStatus.QUEUED,
-            SyncStatus.RUNNING,
-            stage=SyncStage.FETCHING,
-            started_at=timezone.now(),
-            attempts=F("attempts") + 1,
-        )
-    job.refresh_from_db()
+        queued = queued.filter(status=SyncStatus.QUEUED)
+        if queued_until is not None:
+            queued = queued.filter(created_at__lte=queued_until)
+        job = queued.order_by("created_at").first()
+        if job is not None:
+            _start(job)
     return job
+
+
+def _start(job: SyncJob) -> None:
+    transition(
+        job,
+        SyncStatus.QUEUED,
+        SyncStatus.RUNNING,
+        stage=SyncStage.FETCHING,
+        started_at=timezone.now(),
+        attempts=F("attempts") + 1,
+    )
+    job.refresh_from_db()  # `attempts` is what later transitions compare with
+
+
+def record_failed_scan(tenant_id: str, loan_type: str, code: str) -> None:
+    """The bank did not answer the scan: show that as a failed attempt of this slot.
+
+    NEDEN no normal job: it would put the same question to the same silent bank once more.
+    NEDEN one transaction: no other worker can claim the job while it is QUEUED for a moment.
+    """
+    with transaction.atomic():
+        job = newest_job(tenant_id, loan_type)
+        if job and job.status == SyncStatus.FAILED:
+            if not requeue(job, job.trigger):
+                return
+            job.refresh_from_db()
+        else:
+            job = open_job(tenant_id, loan_type, SCHEDULED)
+            if job is None:  # a manual sync arrived meanwhile and will report by itself
+                return
+        _start(job)
+        fail_job(job, code)
 
 
 def finish_unchanged(job: SyncJob, reason: str | None = None) -> None:
@@ -150,7 +175,12 @@ def finish_unchanged(job: SyncJob, reason: str | None = None) -> None:
 
 
 def fail_job(job: SyncJob, code: str) -> None:
-    """RUNNING -> FAILED, then plan the next automatic attempt."""
+    """RUNNING -> FAILED, then plan the next automatic attempt.
+
+    NEDEN the same backoff for every code, also BANK_AUTH: a wrong key is not repeated within a
+    job, but one question every 10 minutes costs nothing, and once the key is corrected at the
+    bank the sync heals by itself.
+    """
     try:
         transition(
             job,
@@ -160,7 +190,7 @@ def fail_job(job: SyncJob, code: str) -> None:
             error_message=MESSAGES[code],
         )
     except IllegalTransition:
-        logger.warning("job %s is already closed, %s not recorded", job.pk, code)
+        logger.warning("job %s is no longer ours to close, %s not recorded", job.pk, code)
         return
     # NEDEN two transactions: the state row can be locked by someone else (that may be the very
     # reason of this failure). The job must leave RUNNING anyway. If only the second write is
@@ -171,8 +201,8 @@ def fail_job(job: SyncJob, code: str) -> None:
             state.failure_count += 1
             state.next_retry_at = timezone.now() + retry_delay(state.failure_count)
             state.save(update_fields=["failure_count", "next_retry_at"])
-    except DatabaseError:
-        logger.warning("job %s: backoff not saved, retry in the next scan", job.pk, exc_info=True)
+    except (DatabaseError, ObjectDoesNotExist) as exc:
+        logger.warning("job %s: backoff not saved (%s)", job.pk, describe(exc))
 
 
 def retry_delay(failure_count: int) -> timedelta:
@@ -183,9 +213,9 @@ def retry_delay(failure_count: int) -> timedelta:
 def reap_abandoned() -> None:
     """Close jobs that a dead worker left RUNNING; their data was rolled back by PostgreSQL.
 
-    NEDEN no heartbeat: there is ONE worker process, so when it starts nobody can be working on
-    a RUNNING job. If a second worker did own it, its publish() would fail in transition() and
-    roll back: work is lost, data is not.
+    NEDEN no heartbeat: call this only while holding WorkerLock and without a job of your own.
+    Then nobody can be working on a RUNNING job. Second guard: should a worker have lost the lock
+    without noticing, its publish() fails in transition() and rolls back.
     """
     for job in SyncJob.unscoped.filter(status=SyncStatus.RUNNING):
         fail_job(job, "ABANDONED")
