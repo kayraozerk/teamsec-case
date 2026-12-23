@@ -1,7 +1,5 @@
 # Sistem Mimarisi
 
-> **Durum:** Banka, banka istemcisi, Rust normalizer, atomik yayın fonksiyonu, worker, iş kuyruğu, yeniden deneme, `POST /api/sync`, profiling ve okuma API'si hazır. Web arayüzü geliştiriliyor; o parça için belge hedef tasarımı anlatır.
-
 ## 1. Amaç
 
 Bankaların yayımladığı kredi portföylerini düzenli olarak çeken, doğrulayan, normalize eden ve analiz için veri ambarında saklayan çok kiracılı bir adaptör. Üç kural bütün tasarımı belirler:
@@ -19,6 +17,7 @@ flowchart LR
     K -- alt süreç --> R[loan-normalizer<br/>Rust CLI]
     K -- COPY + transaction --> D[(PostgreSQL 16<br/>dw_* ve ctl_*)]
     W --> D
+    W -- CSV yükleme --> B
 ```
 
 | Bileşen | Sorumluluk | Kod |
@@ -26,7 +25,7 @@ flowchart LR
 | `bank` | CSV çiftini değişmez, numaralı bir sürüm olarak yayımlar. Finansal doğrulama yapmaz | `external_bank/` |
 | `worker` | Yeni sürümü fark eder, indirir, normalize ettirir, yayımlar | `adapter/` |
 | `loan-normalizer` | CSV'yi akış hâlinde okur, normalize eder, satır kurallarını uygular | `adapter/rust/` |
-| `web` | Kimlik doğrulama, tenant izolasyonu, REST API | `api/` |
+| `web` | Kimlik doğrulama, tenant izolasyonu, REST API, web arayüzü | `api/`, `dashboard/` |
 | `db` | Fact tabloları (`dw_*`) ve kontrol tabloları (`ctl_*`) | `adapter/migrations/` |
 
 Banka ayrı bir süreçtir ve veritabanına erişmez; adaptör ona yalnız HTTP ile ulaşır.
@@ -90,11 +89,14 @@ Yükleme, indirme, Rust ve `COPY` katmanları akış hâlinde çalışır; dosya
 | Rust ayrı bir CLI | Çökerse worker ayakta kalır, zaman aşımında durdurulabilir, tek başına test edilir | PyO3 ile Python modülü |
 | İş kuyruğu PostgreSQL tablosu | Altı veri kümesi için ek servis gerekmez | Celery + Redis |
 | Paylaşılan şema + `tenant_id` | Tek migration, basit işletim | Tenant başına şema veya veritabanı |
+| Arayüz sayfaları veriyi API view'larından alır | Tenant filtresi ve parametre kontrolü tek yerde durur | Ayrı ORM sorguları |
+| Grafikler sunucuda üretilen SVG, tek küçük JS dosyası | Dış kütüphane ve derleme adımı gerekmez | Chart.js + HTMX |
 | Profil SQL ile hesaplanır | Kesin ondalık sonuç, sabit bellek | pandas |
 
 ## 10. Bilinen sınırlar
 
 - Veritabanı başına tek worker çalışır; ikincisi kilidi alamaz ve hata koduyla kapanır. İşler sırayla yapıldığı için çok yavaş inen bir dosya diğer bankaları geciktirir. İndirme süresi sınırlıdır (200 MiB için yaklaşık 28 dakika).
 - Cevabın HTTP başlıklarını bayt bayt gönderen bozuk bir banka süre sınırına takılmaz ve worker'ı bekletir. Veri etkilenmez.
+- Oturum çerezi `Secure` işaretli değildir, çünkü yerel kurulum HTTP kullanır. HTTPS arkasında `SESSION_COOKIE_SECURE` ve `CSRF_COOKIE_SECURE` açılmalıdır.
 - Yalnız CR ile satır sonlandıran dosyalar reddedilir.
 - Eski sürümler ambarda tutulmaz; banka son üç sürümü saklar.

@@ -1,0 +1,6 @@
+{% load dashboard_format %}{# Paging below a table; {% querystring %} keeps the search text. #}
+<nav class="pages" aria-label="Tablo sayfaları">
+  <p>Toplam {{ listing.count|number }} kayıt, sayfa {{ listing.page }}</p>
+  {% if listing.page > 1 %}<a class="button button-quiet" href="{% querystring page=listing.page|add:-1 %}">Önceki sayfa</a>{% endif %}
+  {% if listing.next %}<a class="button button-quiet" href="{% querystring page=listing.page|add:1 %}">Sonraki sayfa</a>{% endif %}
+</nav>

@@ -1,0 +1,7 @@
+{% extends "dashboard/error.html" %}
+{% block heading %}Bu sayfaya erişiminiz yok{% endblock %}
+{% block text %}{{ exception }}{% endblock %}
+{% block more %}
+{# NEDEN: a user without a bank would otherwise be stuck here, logged in. #}
+<form method="post" action="{% url 'dashboard:logout' %}">{% csrf_token %}<button class="button button-quiet">Çıkış yap</button></form>
+{% endblock %}

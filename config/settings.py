@@ -32,10 +32,13 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "api.errors.RequestIdMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    # NEDEN: gunicorn does not serve files and Django does so only with DEBUG=true.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "dashboard.middleware.UploadGuardMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -84,7 +87,17 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
-STATIC_ROOT = BASE_DIR / "staticfiles"
+# NEDEN finders: WhiteNoise then reads dashboard/static/ directly, so there is no STATIC_ROOT and
+# no `collectstatic` step to forget in the Docker build.
+WHITENOISE_USE_FINDERS = True
+
+LOGIN_URL = "dashboard:login"
+LOGIN_REDIRECT_URL = "dashboard:home"
+LOGOUT_REDIRECT_URL = "dashboard:login"
+
+# Same limits and variables as in config/settings_bank.py: 256 MiB per file, 520 MiB in total.
+MAX_UPLOAD_FILE_BYTES = env_int("MAX_UPLOAD_FILE_BYTES", 268_435_456)
+MAX_UPLOAD_REQUEST_BYTES = env_int("MAX_UPLOAD_REQUEST_BYTES", 545_259_520)
 
 REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],

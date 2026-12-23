@@ -1,0 +1,45 @@
+{% extends "dashboard/page.html" %}
+{% load dashboard_format %}
+{% block content %}
+{% with chosen=request.GET.loan_account_number %}
+<h1>{% if chosen %}{{ chosen }} taksitleri{% else %}Taksitler{% endif %}</h1>
+{% if not state.active_version %}{% include "dashboard/_empty.html" %}{% else %}
+<form class="search" role="search">
+  <label for="loan">Tam kredi numarası</label>
+  <input id="loan" name="loan_account_number" type="search" value="{{ chosen|default_if_none:"" }}" maxlength="64">
+  <button class="button button-quiet">Taksitleri göster</button>
+  {% if chosen %}<a href="{% url 'dashboard:installments' loan_type %}">Tüm taksitler</a>{% endif %}
+</form>
+{% if listing.results %}
+<div class="table" tabindex="0" role="region" aria-label="Taksit tablosu">
+<table>
+  <thead><tr>
+    <th scope="col">Kredi numarası</th><th scope="col" class="num">Taksit</th><th scope="col">Durum</th>
+    <th scope="col">Plan tarihi</th><th scope="col">Ödeme tarihi</th>
+    <th scope="col" class="num">Taksit tutarı</th><th scope="col" class="num">Anapara</th>
+    <th scope="col" class="num">Faiz</th><th scope="col" class="num">Kalan anapara</th>
+  </tr></thead>
+  <tbody>
+  {% for row in listing.results %}
+  <tr>
+    <th scope="row">{{ row.loan_account_number }}</th>
+    <td class="num">{{ row.installment_number }}</td>
+    <td>{{ row.installment_status|label }}</td>
+    <td>{{ row.scheduled_payment_date|date:"d.m.Y" }}</td>
+    <td>{{ row.actual_payment_date|date:"d.m.Y"|default:"–" }}</td>
+    <td class="num">{{ row.installment_amount|number }}</td>
+    <td class="num">{{ row.principal_component|number }}</td>
+    <td class="num">{{ row.interest_component|number }}</td>
+    <td class="num">{{ row.remaining_principal|number }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="nothing">{% if listing.count %}Bu sayfada kayıt yok.{% else %}Bu numarayla taksit bulunamadı.{% endif %}</p>
+{% endif %}
+{% include "dashboard/_pages.html" %}
+{% endif %}
+{% endwith %}
+{% endblock %}

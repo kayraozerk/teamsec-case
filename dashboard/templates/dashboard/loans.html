@@ -1,0 +1,65 @@
+{% extends "dashboard/page.html" %}
+{% load dashboard_format %}
+{% block content %}
+<h1>Krediler</h1>
+{% if not totals %}{% include "dashboard/_empty.html" %}{% else %}
+<div class="summary">
+  <dl class="figures">
+    <div><dt>Kredi</dt><dd>{{ totals.loans|number }}</dd></div>
+    <div><dt>Ortalama kredi tutarı</dt><dd>{{ totals.average_amount|number }}</dd></div>
+    <div><dt>Taksit</dt><dd>{{ totals.installments|number }}</dd></div>
+  </dl>
+  <figure class="split">
+    <figcaption>Taksitlerin durumu</figcaption>
+    {# One bar in two parts. An SVG rectangle takes its width as an attribute, no library needed. #}
+    <svg width="100%" height="16" aria-hidden="true">
+      <rect class="fill-open" width="100%" height="16"/>
+      <rect class="fill-gap" width="{{ totals.paid_pct }}%" height="16"/>
+      <rect class="fill-main" width="{{ totals.paid_pct }}%" height="16"/>
+    </svg>
+    <ul>
+      <li><span class="dot dot-paid"></span>Ödendi <strong>{{ totals.paid|number }}</strong> (%{{ totals.paid_pct }})</li>
+      <li><span class="dot dot-open"></span>Ödenmedi <strong>{{ totals.open|number }}</strong></li>
+    </ul>
+  </figure>
+</div>
+
+<form class="search" role="search">
+  <label for="search">Kredi numarası</label>
+  <input id="search" name="search" type="search" value="{{ request.GET.search }}" maxlength="64">
+  <button class="button button-quiet">Ara</button>
+  {% if request.GET.search %}<a href="{% url 'dashboard:loans' loan_type %}">Aramayı temizle</a>{% endif %}
+</form>
+
+{% if listing.results %}
+<div class="table" tabindex="0" role="region" aria-label="Kredi tablosu">
+<table>
+  <thead><tr>
+    <th scope="col">Kredi numarası</th><th scope="col">Müşteri</th><th scope="col">Durum</th>
+    <th scope="col" class="num">Kredi tutarı</th><th scope="col" class="num">Kalan anapara</th>
+    <th scope="col" class="num">Faiz oranı</th><th scope="col" class="num">Ödenen / toplam taksit</th>
+    <th scope="col" class="num">Gecikme (gün)</th><th scope="col">Vade sonu</th>
+  </tr></thead>
+  <tbody>
+  {% for loan in listing.results %}
+  <tr>
+    <th scope="row"><a href="{% url 'dashboard:installments' loan_type %}?loan_account_number={{ loan.loan_account_number|urlencode:'' }}">{{ loan.loan_account_number }}</a></th>
+    <td>{{ loan.customer_id }}</td>
+    <td>{{ loan.loan_status|label }}</td>
+    <td class="num">{{ loan.original_loan_amount|number }}</td>
+    <td class="num">{{ loan.outstanding_principal_balance|number }}</td>
+    <td class="num">{{ loan.nominal_interest_rate|percent }}</td>
+    <td class="num">{{ loan.paid_installment_count }} / {{ loan.total_installment_count }}</td>
+    <td class="num">{{ loan.days_past_due }}</td>
+    <td>{{ loan.final_maturity_date|date:"d.m.Y" }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="nothing">{% if listing.count %}Bu sayfada kayıt yok.{% else %}“{{ request.GET.search }}” içeren bir kredi numarası bulunamadı.{% endif %}</p>
+{% endif %}
+{% include "dashboard/_pages.html" %}
+{% endif %}
+{% endblock %}

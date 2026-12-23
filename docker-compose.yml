@@ -63,7 +63,9 @@ services:
       <<: *app-env
       APP_DB_USER: app_rw
       APP_DB_PASSWORD: ${APP_RW_PASSWORD:?set APP_RW_PASSWORD in .env}
-    command: ["gunicorn", "config.wsgi", "--bind", "0.0.0.0:8000", "--timeout", "300"]
+    # NEDEN threads: with gunicorn's default (one request at a time) nobody could open a page while
+    # somebody uploads two 256 MiB files.
+    command: ["gunicorn", "config.wsgi", "--bind", "0.0.0.0:8000", "--timeout", "300", "--threads", "4"]
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:

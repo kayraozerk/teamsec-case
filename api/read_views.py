@@ -68,7 +68,7 @@ def _optional_loan_type(request) -> str | None:
     return None if value is None else parse_loan_type(value)
 
 
-def _jobs_of(tenant: str, loan_type: str | None):
+def jobs_of(tenant: str, loan_type: str | None):
     """The tenant's sync jobs, newest first (`id` breaks ties so pages stay stable)."""
     jobs = SyncJob.objects.for_tenant(tenant).order_by("-created_at", "id")
     return jobs.filter(loan_type=loan_type) if loan_type else jobs
@@ -119,7 +119,7 @@ class JobsView(APIView):
         check_params(request, ("loan_type", *PAGE_PARAMS))
         loan_type = _optional_loan_type(request)
         with read_snapshot():
-            paging, jobs = paginate(request, _jobs_of(tenant, loan_type))
+            paging, jobs = paginate(request, jobs_of(tenant, loan_type))
         head = {"tenant_id": tenant, "loan_type": loan_type}
         return Response({**head, **paging, "results": [_job_json(job) for job in jobs]})
 
@@ -132,7 +132,7 @@ def _parse_job_id(raw: str) -> uuid.UUID:
 
 
 def _find_job(tenant: str, loan_type: str | None, job_id: uuid.UUID | None) -> SyncJob | None:
-    jobs = _jobs_of(tenant, loan_type)
+    jobs = jobs_of(tenant, loan_type)
     if job_id is None:
         return jobs.first()  # the latest job; None when the tenant never synced
     # NEDEN get on the scoped queryset: another tenant's job and a missing one are both 404.

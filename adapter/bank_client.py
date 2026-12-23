@@ -15,7 +15,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 from urllib.parse import quote
 
 import httpx
@@ -66,6 +66,17 @@ class TruncatedPayload(BankError):
 
 class VersionGone(BankError):
     code = "VERSION_GONE"
+
+
+class UploadRefused(Exception):
+    """The bank read the upload and said no; `reason` is the bank's own error code.
+
+    NEDEN no BankError: those codes belong to sync jobs, and a job never uploads anything.
+    """
+
+    def __init__(self, reason: str):
+        super().__init__(f"Bank refused the upload ({reason})")
+        self.reason = reason
 
 
 @dataclass(frozen=True)
@@ -311,6 +322,38 @@ class BankClient:
             # current has no checksum to verify against, so it is treated as gone.
             raise VersionGone(f"Version {version} is no longer the current snapshot")
         return manifest.files[file]
+
+    def upload(self, tenant: str, loan_type: str, credit: BinaryIO, payment: BinaryIO) -> dict:
+        """Upload a CSV pair and publish it; returns the bank's answer (version, row counts).
+
+        NEDEN open files, not bytes: httpx reads them in small pieces while it sends, so a
+        256 MiB file never sits in memory.
+        NEDEN no retry: if only the answer got lost, the version is already published, and a
+        second try would publish it again.
+        """
+        url = self._url(tenant, loan_type, "uploads")
+        # NEDEN fixed names: what the user called the files on their computer is nobody's business.
+        files = {
+            "credit": ("credit.csv", credit, "text/csv"),
+            "payment": ("payment.csv", payment, "text/csv"),
+        }
+        try:
+            response = self._client.post(
+                url, params={"publish": "true"}, files=files, headers=self._headers(tenant)
+            )
+            if response.status_code in (400, 413):
+                error = _json_object(response.content).get("error")
+                reason = error.get("code") if isinstance(error, dict) else None
+                raise UploadRefused(str(reason))
+            self._check_status(response)
+        except (_Retryable, httpx.TransportError) as exc:
+            raise BankUnavailable(f"Upload failed: {type(exc).__name__}") from None
+        except httpx.DecodingError:
+            raise _malformed("body does not match its Content-Encoding") from None
+        body = _json_object(response.content)
+        if not all(_is_int(body.get(k), 0) for k in ("version", "credit_rows", "payment_rows")):
+            raise _malformed("upload answer has a missing or wrong-typed field")
+        return body
 
     def preview_json(self, tenant: str, loan_type: str, file: str, limit: int = 20) -> dict:
         """Small roundtrip via the bank's JSON endpoint (dashboard preview; never bulk)."""

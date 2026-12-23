@@ -10,7 +10,7 @@ Simüle bir bankadan RETAIL ve COMMERCIAL kredi portföylerini çeken, Rust ile 
 ├── external_bank/      # Simüle banka API'si
 ├── adapter/            # Ana kod: istemci, Rust normalizer, doğrulama, ambar, profiling
 ├── api/                # REST API
-├── dashboard/          # Web arayüzü (geliştiriliyor)
+├── dashboard/          # Web arayüzü
 ├── tests/              # Testler
 ├── README.md
 ├── Architecture.md
@@ -29,6 +29,15 @@ docker compose exec web python manage.py create_api_key --tenant BANK001 --name 
 ```
 
 Son komut API anahtarını bir kez gösterir. API `http://localhost:8000`, banka `http://localhost:8001` adresindedir.
+
+Web arayüzü `http://localhost:8000/` adresindedir. Giriş için bir Django kullanıcısı ve onu bankasına bağlayan bir `UserTenant` kaydı gerekir:
+
+```bash
+docker compose exec web python manage.py createsuperuser --username ayse
+docker compose exec web python manage.py shell -c "from django.contrib.auth.models import User; from adapter.models import UserTenant; UserTenant.objects.create(user=User.objects.get(username='ayse'), tenant_id='BANK001')"
+```
+
+Arayüzde CSV çifti yüklenir, sync başlatılır; krediler, taksitler, alan profili, doğrulama sonuçları ve iş geçmişi görülür.
 
 Verilen maskeli CSV'ler depoda yoktur. Gerçek veri testleri için klasörünü belirtin: `make data-link DATA_SRC=/csv/klasoru`
 
@@ -75,6 +84,10 @@ curl -H "X-Bank-Key: $BANK_KEY" "http://localhost:8001/bank/BANK001/RETAIL/curre
 ```bash
 KEY=...      # create_api_key çıktısı
 
+# Sync başlat, ardından cevaptaki status_url ile durumunu sor
+curl -X POST -H "X-API-Key: $KEY" -H "Content-Type: application/json" \
+  -d '{"tenant_id": "BANK001", "loan_type": "RETAIL"}' http://localhost:8000/api/sync
+
 # Krediler
 curl -H "X-API-Key: $KEY" "http://localhost:8000/api/data?tenant_id=BANK001&loan_type=RETAIL&page=1&page_size=50"
 
@@ -89,7 +102,7 @@ curl -H "X-API-Key: $KEY" "http://localhost:8000/api/jobs?loan_type=RETAIL"
 curl -H "X-API-Key: $KEY" "http://localhost:8000/api/validation?loan_type=RETAIL"
 ```
 
-Para ve oranlar kesinlik kaybolmasın diye metin olarak döner.
+`/api/data` kredilerde numaranın bir parçasıyla aramayı da destekler: `&search=4441`. API yalnız JSON kabul eder; dosya gönderilirse `415` döner. Para ve oranlar kesinlik kaybolmasın diye metin olarak döner.
 
 ## Testler
 
@@ -114,4 +127,4 @@ createuser -P -d app_owner && createdb -O app_owner teamsec
 
 ## Durum
 
-Banka, Rust normalizer, atomik yayın fonksiyonu, otomatik sync (worker, `POST /api/sync`) ve okuma API'si hazır. Web arayüzü geliştiriliyor. Dört görev senaryosu banka, worker, Rust, PostgreSQL ve API zincirinin tamamı üzerinde çalışır.
+Banka, Rust normalizer, atomik yayın, otomatik sync, REST API ve web arayüzü hazır. Dört görev senaryosu banka, worker, Rust, PostgreSQL ve API zincirinin tamamı üzerinde çalışır.

@@ -1,0 +1,34 @@
+{% extends "dashboard/page.html" %}
+{% load dashboard_format %}
+{% block content %}
+<h1>Senkronizasyon geçmişi</h1>
+{% if listing.results %}
+<div class="table" tabindex="0" role="region" aria-label="İş tablosu">
+<table>
+  <thead><tr>
+    <th scope="col">Zaman</th><th scope="col">Başlatan</th><th scope="col">Sürüm</th><th scope="col">Durum</th>
+    <th scope="col" class="num">Süre</th><th scope="col" class="num">Deneme</th>
+    <th scope="col" class="num">Kredi</th><th scope="col" class="num">Taksit</th><th scope="col">Ayrıntı</th>
+  </tr></thead>
+  <tbody>
+  {% for job in listing.results %}
+  <tr>
+    <th scope="row">{{ job.created_at|date:"d.m.Y H:i:s" }}</th>
+    <td>{{ job.trigger|label }}</td>
+    <td>{{ job.source_version|default_if_none:"–" }}</td>
+    <td><span class="badge badge-{{ job.status|lower }}">{{ job.status|label }}</span></td>
+    <td class="num">{{ job|duration }}</td>
+    <td class="num">{{ job.attempts }}</td>
+    <td class="num">{% if job.counts %}{{ job.counts.credit|number }}{% else %}–{% endif %}</td>
+    <td class="num">{% if job.counts %}{{ job.counts.payment|number }}{% else %}–{% endif %}</td>
+    <td>{% if job.error_code %}{{ job.error_code|label }}{% elif job.status == "REJECTED" or job.status == "SUCCEEDED" %}<a href="{% url 'dashboard:validation' loan_type %}?job_id={{ job.job_id }}">Doğrulama sonucu</a>{% else %}–{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "dashboard/_pages.html" %}
+{% else %}
+<p class="nothing">{% if listing.count %}Bu sayfada kayıt yok.{% else %}Bu kredi türü için henüz iş yok.{% endif %}</p>
+{% endif %}
+{% endblock %}

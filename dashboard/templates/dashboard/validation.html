@@ -1,0 +1,52 @@
+{% extends "dashboard/page.html" %}
+{% load dashboard_format %}
+{% block content %}
+<h1>Doğrulama sonucu</h1>
+{% if not report %}
+<section class="empty">
+  <h2>Henüz doğrulanan veri yok</h2>
+  <p>Bir sürüm senkronize edildiğinde bulunan hatalar ve yapılan düzeltmeler burada listelenir.</p>
+</section>
+{% else %}
+<p>Sürüm {{ report.source_version|default_if_none:"bilinmiyor" }}: <span class="badge badge-{{ report.status|lower }}">{{ report.status|label }}</span>
+  <a href="{% url 'dashboard:history' loan_type %}">Başka bir iş seç</a></p>
+{% if report.status == "REJECTED" %}
+<div class="note note-bad">
+  {# An old job can be opened too: then a later version may already be live. #}
+  {% if state.active_version and state.active_version >= report.source_version %}
+  Bu iş, sürümü hatalı veri içerdiği için yayımlamadı. Şu anda sürüm {{ state.active_version }} yayında.
+  {% else %}
+  Hatalar düzeltilmeden bu sürüm yayımlanmaz. {% if state.active_version %}Sürüm {{ state.active_version }} yayında kalmaya devam ediyor.{% endif %}
+  Dosyaları düzeltip yeniden yükleyin.
+  {% endif %}
+</div>
+{% endif %}
+{% for severity, rules in groups %}
+<section>
+  <h2>{{ severity|label }}</h2>
+  <div class="table" tabindex="0" role="region" aria-label="{{ severity|label }}">
+  <table class="rules">
+    <thead><tr><th scope="col">Kural</th><th scope="col">Dosya</th><th scope="col" class="num">Adet</th><th scope="col">Örnekler</th></tr></thead>
+    <tbody>
+    {% for rule in rules %}
+    <tr>
+      <th scope="row">{{ rule.rule_id|label }} <span class="hint">{{ rule.rule_id }}</span></th>
+      <td>{{ rule.file|label }}</td>
+      <td class="num">{{ rule.count|number }}</td>
+      <td>{% if rule.samples %}<details>
+        <summary>{{ rule.samples|length }} örnek</summary>
+        <ul>
+        {% for sample in rule.samples %}<li>Satır {{ sample.row|default_if_none:"–" }}, {{ sample.field|default:"tüm satır" }}: <code>{{ sample.value|default_if_none:"boş"|default:"boş" }}</code></li>{% endfor %}
+        </ul>
+      </details>{% else %}–{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% empty %}
+<p class="nothing">{% if report.status == "SUCCEEDED" %}Bu sürümde hata, uyarı veya düzeltme yok.{% else %}Bu iş için doğrulama sonucu yok.{% endif %}</p>
+{% endfor %}
+{% endif %}
+{% endblock %}

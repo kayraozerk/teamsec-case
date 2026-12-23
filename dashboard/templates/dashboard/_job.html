@@ -1,0 +1,25 @@
+{% load dashboard_format %}{# The newest sync job in words. data-active tells dashboard.js to ask again. #}
+<div data-active="{{ job_is_active|yesno:'true,false' }}">
+{% if not job %}
+  <p>Henüz senkronizasyon yapılmadı.</p>
+{% else %}
+  <p><span class="badge badge-{{ job.status|lower }}">{{ job.status|label }}</span>
+    {% if job.source_version %}Sürüm {{ job.source_version }}, {% endif %}{{ job.finished_at|default:job.created_at|date:"d.m.Y H:i" }}</p>
+  {% if job.status == "QUEUED" %}
+  <p>İş sırada, birazdan başlayacak.</p>
+  {% elif job.status == "RUNNING" %}
+  <p>{{ job.stage|label }}…</p>
+  {% elif job.status == "REJECTED" %}
+  <p><strong>Sürüm {{ job.source_version }} hatalı veri içerdiği için alınmadı.</strong>
+    {% if state.active_version %}Sürüm {{ state.active_version }} yayında kalmaya devam ediyor.{% endif %}
+    <a href="{% url 'dashboard:validation' loan_type %}?job_id={{ job.job_id }}">Hataları göster</a></p>
+  {% elif job.status == "FAILED" %}
+  <p><strong>Teknik bir sorun oluştu: {{ job.error_code|label }}</strong>
+    Verilerinizde bir hata bulunmadı.
+    {% if state.active_version %}Sürüm {{ state.active_version }} yayında kalmaya devam ediyor.{% endif %}
+    İş otomatik olarak yeniden denenecek{% if state.next_retry_at %} (en erken {{ state.next_retry_at|date:"H:i:s" }}){% endif %}.</p>
+  {% elif job.status == "UNCHANGED" %}
+  <p>{% if job.error_code %}{{ job.error_code|label }}{% else %}Bankada daha yeni bir sürüm yok.{% endif %}</p>
+  {% endif %}
+{% endif %}
+</div>

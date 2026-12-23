@@ -1,0 +1,15 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Giriş | Kredi portföyü{% endblock %}
+{% block body %}
+<main class="narrow">
+  <h1>Kredi portföyü</h1>
+  <p>Bankanızın kredi verilerini yüklemek ve incelemek için giriş yapın.</p>
+  <form method="post" class="stack">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {% if form.non_field_errors %}<div class="note note-bad" role="alert">{{ form.non_field_errors.0 }}</div>{% endif %}
+    {% for field in form %}{% include "dashboard/_field.html" %}{% endfor %}
+    <button class="button">Giriş yap</button>
+  </form>
+</main>
+{% endblock %}
