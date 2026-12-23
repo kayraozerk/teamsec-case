@@ -350,6 +350,16 @@ def test_validation_page_finds_the_last_report_below_many_empty_jobs(bank):
     assert LABELS["N002"] in html(client, VALIDATION)
 
 
+def test_validation_page_stays_within_its_loan_type(bank):
+    client = browser()
+    load(client, VALID)
+    load(client, build_snapshot("COMMERCIAL", 2), "COMMERCIAL")
+    retail, commercial = (SyncJob.unscoped.get(loan_type=t) for t in ("RETAIL", "COMMERCIAL"))
+    # The COMMERCIAL job is newer, but this is the RETAIL page.
+    assert client.get(VALIDATION).context["report"]["job_id"] == str(retail.pk)
+    assert client.get(VALIDATION, {"job_id": commercial.pk}).status_code == 404
+
+
 def test_technical_failure_has_its_own_message():
     client = browser()
     client.post(SYNC)

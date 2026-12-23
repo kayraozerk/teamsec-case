@@ -4,7 +4,7 @@
 
 | Araç | Kullanıldığı iş |
 |---|---|
-| Claude Code (Opus) | Mimari, proje iskeleti (Django, Docker, CI), senaryo testleri, alan sözleşmesi, Rust normalizer, atomik yayın (`publish`), sync kuyruğu ve worker, bağımsız kod ve güvenlik incelemesi |
+| Claude Code (Opus) | Mimari, proje iskeleti (Django, Docker, CI), senaryo testleri, alan sözleşmesi, Rust normalizer, atomik yayın (`publish`), sync kuyruğu ve worker, web arayüzü, bağımsız kod ve güvenlik incelemesi |
 | Claude Code (Sonnet) | Gerçek veri profili, simüle banka, veritabanı şeması, kimlik doğrulama, banka istemcisi, profiling, okuma API'si |
 | Codex (GPT) | Plan taslakları ve eleştirileri; ikinci model olarak bağımsız inceleme (sözleşme vektörleri, Rust normalizer, profiling, `publish`) |
 
@@ -37,6 +37,8 @@
 | Hatalı hücre değerini olduğu gibi JSONB'ye yazmak | NUL karakteri raporun kaydını engelliyordu | İki inceleme de ayrı ayrı buldu | Karakter görünür biçimde yazılıyor |
 | Worker'ın kuyruk boşalana kadar yeni sürümlere bakmaması | Sürekli sync isteyen bir banka, diğerlerinin güncellenmesini durdurabilirdi | Bağımsız inceleme, gerçek worker'a sürekli istek gönderdi | Bankalar düzenli aralıkla soruluyor, iki soru arasında bir iş çalışıyor |
 | Cevap vermeyen bankayı her listede tekrar tekrar denemek | Tek bir sessiz banka, diğerlerini dakikalarca bekletiyordu | Bağımsız inceleme, sanal saatle ölçtü | Taramada tek istek ve 5 saniye sınırı |
+| Sync bitince yükleme sayfasını yeniden yüklemek | Başarısız olmuş bir yüklemeyi kullanıcı düğmeye basmadan tekrar gönderiyordu | Bağımsız inceleme, tarayıcıda denedi | Sayfa yenilemesi yalnız GET ile yapılıyor |
+| Yükleme korumasında `/api/` adreslerini atlamak | Giriş yapmamış biri büyük dosyaları diske yazdırabiliyordu | Bağımsız inceleme, 800 MB'lık istek gönderdi | Dosyalar okunmadan `415` ile reddediliyor |
 | Mükerrer kredide bütün çapraz kontrolleri çalıştırmak | Eşleşme sayısı patlayıp zaman aşımına yol açabilirdi | Codex incelemesi | Mükerrer bulununca bu kontroller atlanıyor |
 
 İnceleme çıktısı da sorgulandı: Codex'in bir test satırı hakkındaki uyarısı, dosyanın baytlarına bakılınca yanlış alarm çıktı ve uygulanmadı.
