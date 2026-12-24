@@ -62,7 +62,8 @@ def _rows(path: Path) -> Iterator[list[str]]:
 def _write(path: Path, rows: Iterator[list[str]]) -> None:
     """In the format of the bank's own files: ';' and CRLF."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8", newline="") as out:
+    # NEDEN "x": with --out-dir = the input folder, "w" would destroy the input.
+    with path.open("x", encoding="utf-8", newline="") as out:
         csv.writer(out, delimiter=";", lineterminator="\r\n").writerows(rows)
 
 
@@ -143,7 +144,7 @@ def make_messy(clean: Snapshot, loan_type: str, out_dir: Path, seed: int = 42) -
         rows = _rows(clean[kind])
         header = next(rows)
         order = random.sample(range(len(header)), len(header))
-        with (out_dir / f"{kind}.csv").open("w", encoding="utf-8", newline="") as out:
+        with (out_dir / f"{kind}.csv").open("x", encoding="utf-8", newline="") as out:
             writer = csv.writer(out, delimiter=";", lineterminator="")
             out.write(BOM)
             writer.writerow([*(header[i] for i in order), EXTRA_COLUMN])

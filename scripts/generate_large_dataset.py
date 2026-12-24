@@ -48,12 +48,13 @@ def generate(
     credit_header, payment_header = (
         [f.name for f in contract.fields_for(loan_type, kind)] for kind in ("credit", "payment")
     )
+    # NEDEN mode "x" below: never overwrite a file that is already there.
     out_dir.mkdir(parents=True, exist_ok=True)
     random = Random(seed)  # noqa: S311 - test data, not a secret
     totals, cents = Totals(), 0
     with (
-        (out_dir / "credit.csv").open("wb", BUFFER) as credit,
-        (out_dir / "payment.csv").open("wb", BUFFER) as payment,
+        (out_dir / "credit.csv").open("xb", BUFFER) as credit,
+        (out_dir / "payment.csv").open("xb", BUFFER) as payment,
     ):
         totals.credit_bytes = credit.write(_line(credit_header))
         totals.payment_bytes = payment.write(_line(payment_header))

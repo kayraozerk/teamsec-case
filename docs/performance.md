@@ -1,6 +1,6 @@
 # Büyük dosya ölçümleri
 
-**Sonuç:** 200 MiB'lık bir ödeme dosyası (2,36 milyon taksit, 236 bin kredi) bankadan veri ambarına boş ambarda 108 saniyede, eski sürümün yerine 130 saniyede yüklendi. Worker en fazla 73 MiB, Rust programı 5 MiB bellek kullandı. 20 MiB'lık dosyada bu değerler 71 ve 5 MiB'dı: bellek dosya boyutuyla büyümüyor.
+**Sonuç:** 200 MiB'lık bir ödeme dosyası (2,36 milyon taksit, 236 bin kredi) bankadan veri ambarına boş ambarda 108 saniyede, eski sürümün yerine 130 saniyede yüklendi. Yoğun bir makinedeki ayrı bir koşuda ikinci süre 190 saniyeye çıktı. Worker bu ölçümlerde en fazla 73 MiB, Rust programı 5 MiB bellek kullandı. 20 MiB'lık dosyada bu değerler 71 ve 5 MiB'dı: bellek dosya boyutuyla büyümüyor.
 
 ## Ortam
 

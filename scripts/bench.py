@@ -341,10 +341,15 @@ def main() -> None:
     args = parser.parse_args()
     args.work_dir = args.work_dir.resolve()
     load_dotenv(ROOT / ".env")
+    sizes = [int(size) for size in args.sizes.split(",")]
+    # NEDEN before the loop: the cleanup below deletes these folders, so they must be ours.
+    for size in sizes:
+        if (args.work_dir / f"{size}mib").exists():
+            parser.error(f"{args.work_dir / f'{size}mib'} already exists; delete it first")
     results = []
-    for size in args.sizes.split(","):
+    for size in sizes:
         try:
-            results.append(measure(int(size), args))
+            results.append(measure(size, args))
         finally:  # hundreds of MiB, also after Ctrl-C
             shutil.rmtree(args.work_dir / f"{size}mib", ignore_errors=True)
         print(json.dumps(results[-1], indent=2), flush=True)
