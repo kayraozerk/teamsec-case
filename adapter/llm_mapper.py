@@ -13,6 +13,7 @@ import hashlib
 import json
 import logging
 import re
+import time
 
 import anthropic
 from django.conf import settings
@@ -24,6 +25,8 @@ logger = logging.getLogger(__name__)
 
 UNCLEAR = "UNCLEAR"  # what the model answers when no code fits
 TIMEOUT_SECONDS = 10
+# NEDEN: there is one worker; while it waits for the LLM, the other banks wait too.
+MAX_SECONDS_PER_JOB = 60
 # NEDEN: a real category has a handful of spellings. More unknown ones in one file mean that the
 # column holds something else (e.g. names, because columns were swapped), so nothing is sent.
 MAX_NEW_VALUES = 20
@@ -43,14 +46,20 @@ class LlmUnavailable(Exception):
 
 def extra_aliases(job: SyncJob, loan_type: str, reports: list[dict]) -> dict[str, dict]:
     """{kind: {field: {value: code}}} for the unknown values of both reports, as far as known."""
+    # NEDEN: with any other ERROR the file is rejected anyway, so there is no reason to send values.
+    errors = {rule for r in reports for rule in r["counts"] if r["severities"][rule] == "ERROR"}
+    if errors != {"N009"}:
+        return {}
     contract = load_contract(settings.FIELDS_CONTRACT)
+    deadline = time.monotonic() + MAX_SECONDS_PER_JOB
     found: dict[str, dict] = {}
     for kind, report in zip(KINDS, reports, strict=True):
         for field in contract.fields_for(loan_type, kind):
             values = report["unmapped"].get(field.name)
             # NEDEN only enum: an unknown yes/no value (type bool) has no code list to choose from.
             if values and field.type == "enum":
-                codes = _codes_for(job, field.name, _spellings(contract, field.map), values)
+                spellings = _spellings(contract, field.map)
+                codes = _codes_for(job, field.name, spellings, values, deadline)
                 if codes:
                     found.setdefault(kind, {})[field.name] = codes
     return found
@@ -64,7 +73,9 @@ def _spellings(contract: Contract, map_name: str) -> dict[str, list[str]]:
     return spellings
 
 
-def _codes_for(job: SyncJob, field: str, spellings: dict, values: list[str]) -> dict[str, str]:
+def _codes_for(
+    job: SyncJob, field: str, spellings: dict, values: list[str], deadline: float
+) -> dict[str, str]:
     """{value: code} for one field: first from the table, then from the model."""
     system = SYSTEM_PROMPT.format(field=field, codes=json.dumps(spellings, ensure_ascii=False))
     # NEDEN the prompt is part of the key: after a change of prompt or dictionary, old answers no
@@ -74,16 +85,20 @@ def _codes_for(job: SyncJob, field: str, spellings: dict, values: list[str]) -> 
         "model": settings.LLM_MODEL,
         "prompt_hash": hashlib.sha256(system.encode()).hexdigest()[:16],
     }
-    values = [value for value in values if may_be_sent(value)]
-    saved = LlmMapping.objects.for_tenant(job.tenant_id).filter(**key, value__in=values)
+    sendable = [value for value in values if may_be_sent(value)]
+    saved = LlmMapping.objects.for_tenant(job.tenant_id).filter(**key, value__in=sendable)
     answers = dict(saved.values_list("value", "code"))
 
-    new = [value for value in values if value not in answers]
-    if len(new) > MAX_NEW_VALUES:
-        logger.warning("job %s: %d unknown values in %s, LLM not asked", job.pk, len(new), field)
-        new = []
-    for value in new:
+    # NEDEN all values count, also those that are never sent: they too show what the column holds.
+    if len(values) - len(answers) > MAX_NEW_VALUES:
+        logger.warning("job %s: %d unknown values in %s, LLM not asked", job.pk, len(values), field)
+        sendable = []
+    for value in sendable:
+        if value in answers:
+            continue
         try:
+            if time.monotonic() > deadline:
+                raise LlmUnavailable("out of time")
             code = ask(system, value, list(spellings))
         except LlmUnavailable as exc:
             # NEDEN stop: if the service is down, every further value would wait for the timeout.
@@ -135,12 +150,15 @@ def ask(system: str, value: str, codes: list[str]) -> str | None:
     try:
         with _client() as client:
             answer = client.messages.create(**build_request(system, value, codes))
-    except anthropic.AnthropicError as exc:
+        stopped = answer.stop_reason
+        text = "".join(block.text for block in answer.content if block.type == "text")
+    except Exception as exc:
+        # NEDEN everything: the SDK has its own errors for "no connection" or "HTTP 500", but not
+        # for a proxy that answers 200 with a web page. An optional helper must never stop a sync.
         # NEDEN only the type: the text of the error can repeat what was sent.
         raise LlmUnavailable(type(exc).__name__) from exc
-    if answer.stop_reason != "end_turn":  # cut off, refused, or not in the asked format
-        raise LlmUnavailable(f"stopped with {answer.stop_reason}")
-    text = "".join(block.text for block in answer.content if block.type == "text")
+    if stopped != "end_turn":  # cut off, refused, or not in the asked format
+        raise LlmUnavailable(f"stopped with {stopped}")
     return _checked(text, codes)
 
 
@@ -159,6 +177,8 @@ def _checked(text: str, codes: list[str]) -> str | None:
 
 
 def _client() -> anthropic.Anthropic:
+    # NEDEN no retries: before a retry the SDK sleeps as long as the service asks for
+    # ("Retry-After"), which can be an hour. The next sync asks again.
     return anthropic.Anthropic(
-        api_key=settings.ANTHROPIC_API_KEY, timeout=TIMEOUT_SECONDS, max_retries=1
+        api_key=settings.ANTHROPIC_API_KEY, timeout=TIMEOUT_SECONDS, max_retries=0
     )

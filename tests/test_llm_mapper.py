@@ -2,6 +2,7 @@
 real request is built and checked, but nothing leaves the test process."""
 
 import json
+import time
 
 import anthropic
 import httpx2
@@ -161,6 +162,15 @@ def test_a_changed_model_is_asked_again(llm, settings):
     assert [r["model"] for r in llm.requests] == ["claude-haiku-5-5", "another-model"]
 
 
+def test_a_changed_dictionary_is_asked_again(llm, monkeypatch):
+    llm.codes = {"XYZ": "UNCLEAR"}
+    sync(snapshot_with("XYZ"))
+    monkeypatch.setattr(llm_mapper, "SYSTEM_PROMPT", llm_mapper.SYSTEM_PROMPT + " New rule.")
+    llm.codes = {"XYZ": "PAID"}
+    assert sync(snapshot_with("XYZ"), version=2).status == SyncStatus.SUCCEEDED
+    assert llm.asked == ["XYZ", "XYZ"]
+
+
 # --- fallback ----------------------------------------------------------------------------
 
 
@@ -179,6 +189,14 @@ BAD_ANSWERS = {
     "no JSON": lambda value: reply("PAID"),
     "wrong JSON": lambda value: reply('["PAID"]'),
     "cut off": lambda value: reply('{"code": "PAID"}', stop_reason="max_tokens"),
+    "web page": lambda value: httpx2.Response(200, html="<h1>Login</h1>"),
+    "broken JSON body": lambda value: httpx2.Response(
+        200, content=b'{"id": ', headers={"content-type": "application/json"}
+    ),
+    "empty body": lambda value: httpx2.Response(200),
+    "a list": lambda value: httpx2.Response(200, json=[]),
+    "no content": lambda value: httpx2.Response(200, json={"content": None}),
+    "no text": lambda value: reply(None),
     "refused": lambda value: reply('{"code": "PAID"}', stop_reason="refusal"),
 }
 
@@ -197,6 +215,34 @@ def test_an_unreachable_service_is_tried_only_once_per_column(llm):
     llm.respond = _unreachable
     sync(snapshot_with("KPL", "ODN", "BKL"))
     assert len(llm.requests) == 1
+
+
+def test_the_real_client_never_sleeps_before_a_retry(settings):
+    """A rate limit may ask for an hour of patience; the only worker must not wait for that."""
+    settings.ANTHROPIC_API_KEY = "test-key"
+    client = llm_mapper._client()
+    assert (client.max_retries, client.timeout) == (0, llm_mapper.TIMEOUT_SECONDS)
+
+
+def test_all_questions_of_a_job_share_one_time_limit(llm, monkeypatch):
+    monkeypatch.setattr(llm_mapper, "MAX_SECONDS_PER_JOB", 0.2)
+
+    def slow(value):
+        time.sleep(0.3)
+        return reply('{"code": "PAID"}')
+
+    llm.respond = slow
+    job = sync(snapshot_with("KPL", "ODN", "BKL"))
+    assert job.status == SyncStatus.REJECTED
+    assert len(llm.requests) == 1
+    assert LlmMapping.unscoped.count() == 1  # the next sync continues from here
+
+
+def test_nothing_is_sent_for_a_file_that_is_rejected_anyway(llm):
+    snapshot = snapshot_with("KPL")
+    broken = Snapshot(snapshot.credit.replace(b"days_past_due", b"x"), snapshot.payment, ())
+    assert sync(broken).status == SyncStatus.REJECTED
+    assert llm.requests == []
 
 
 def test_without_a_key_nothing_is_sent(llm, settings):
@@ -259,6 +305,18 @@ def test_a_column_full_of_unknown_values_is_not_sent(llm):
     job = sync(snapshot_with(*names, loans=15))
     assert job.status == SyncStatus.REJECTED
     assert llm.requests == []
+
+
+def test_values_that_are_never_sent_count_for_the_limit(llm):
+    ids = [f"X{number}" for number in range(1000, 1000 + llm_mapper.MAX_NEW_VALUES)]
+    sync(snapshot_with("KPL", *ids, loans=15))
+    assert llm.requests == []
+
+
+def test_id_like_value_is_not_sent_by_a_sync(llm):
+    llm.codes = {"KPL": "PAID"}
+    assert_rejected_as_unknown(sync(snapshot_with("KPL", "LOAN_000012")), "LOAN_000012")
+    assert llm.asked == ["KPL"]
 
 
 def test_nul_in_a_value_does_not_break_the_report(llm):

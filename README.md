@@ -119,7 +119,13 @@ LLM_ENABLED=true
 ANTHROPIC_API_KEY=...
 ```
 
-**Dışarıya ne gidiyor?** Bankadan gelen veri olarak yalnız eşlenecek kategori değeri gider. Yanında sütun adı ve kendi sözlüğümüz (kodlar ve bilinen yazımlar) bulunur. Kredi, müşteri ve banka bilgisi gönderilmez, çünkü eşleme için gerekmez ve finansal veri dış servise çıkmamalıdır. Uzun metinler, dört haneli sayı içeren değerler (kimlik, tarih) ve bir sütunda 20'den fazla yeni değer varsa o sütunun tamamı gönderilmez. Bu denetim yazıma bakar: yanlış sütuna düşmüş tek bir kısa kelimeyi, örneğin bir adı, kategoriden ayıramaz.
+**Dışarıya ne gidiyor?** Bankadan gelen veri olarak yalnız eşlenecek kategori değeri gider. Yanında sütun adı ve kendi sözlüğümüz (kodlar ve bilinen yazımlar) bulunur. Kredi, müşteri ve banka bilgisi gönderilmez, çünkü eşleme için gerekmez ve finansal veri dış servise çıkmamalıdır. Şunlar hiç gönderilmez:
+
+- 40 karakterden veya dört kelimeden uzun metinler ve art arda dört rakam içeren değerler (kimlik, tarih),
+- 20'den fazla yeni bilinmeyen değeri olan sütunlar,
+- başka bir hata yüzünden zaten reddedilecek dosyaların değerleri.
+
+Bu denetim yazıma bakar, anlama bakamaz: sütunlar kaymışsa ve dosyada en çok 20 farklı ad varsa, `AYŞE YILMAZ` gibi bir değer kategori sanılıp gönderilebilir.
 
 - **Doğrulama:** Cevap, o sütunun kod listesiyle bizim tarafta karşılaştırılır. Listede olmayan veya belirsiz cevap kabul edilmez.
 - **Fallback:** Servise ulaşılamazsa ya da cevap geçersizse değer `UNKNOWN` kalır ve `N009` hatasıyla raporlanır. Elle yeni bir sync tekrar sorar.
