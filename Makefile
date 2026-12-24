@@ -48,7 +48,7 @@ data-link: ## Symlink TeamSec's masked CSVs into data/raw/ (gitignored, never co
 rust-build: ## Build the loan-normalizer release binary
 	$(CARGO_ENV) cd $(CARGO_DIR) && cargo build --release --locked
 
-test-fast: rust-build ## Fast, offline suite (<30 s): pytest (no slow/realdata/perf) + cargo test
+test-fast: rust-build ## Fast, offline suite (1-2 min): pytest (no slow/realdata/perf) + cargo test
 	$(UV) pytest -m "not slow and not realdata and not perf" -q
 	$(CARGO_ENV) cd $(CARGO_DIR) && cargo test --locked -q
 

@@ -46,6 +46,7 @@ services:
     environment:
       <<: *app-env
       DJANGO_SETTINGS_MODULE: config.settings_bank
+      POSTGRES_PASSWORD: ""
     command: ["gunicorn", "config.wsgi_bank", "--bind", "0.0.0.0:8001", "--timeout", "300"]
     ports:
       - "127.0.0.1:${BANK_PORT:-8001}:8001"
@@ -61,6 +62,8 @@ services:
     <<: *app
     environment:
       <<: *app-env
+      # NEDEN empty: .env also holds the owner's password; this service must not have it.
+      POSTGRES_PASSWORD: ""
       APP_DB_USER: app_rw
       APP_DB_PASSWORD: ${APP_RW_PASSWORD:?set APP_RW_PASSWORD in .env}
     # NEDEN threads: with gunicorn's default (one request at a time) nobody could open a page while
@@ -83,6 +86,7 @@ services:
     <<: *app
     environment:
       <<: *app-env
+      POSTGRES_PASSWORD: ""
       APP_DB_USER: app_rw
       APP_DB_PASSWORD: ${APP_RW_PASSWORD:?set APP_RW_PASSWORD in .env}
     command: ["python", "manage.py", "sync_worker", "--interval", "30"]

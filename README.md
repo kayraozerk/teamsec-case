@@ -22,24 +22,25 @@ Simüle bir bankadan RETAIL ve COMMERCIAL kredi portföylerini çeken, Rust ile 
 Gerekenler: Docker, `make` ve `python3`. Yerel test için ayrıca [uv](https://docs.astral.sh/uv/), Rust ve PostgreSQL 16.
 
 ```bash
-make env                 # .env dosyasını rastgele SECRET_KEY ile oluşturur
-                         # .env içindeki parolaları ve banka anahtarlarını değiştirin
-make up                  # db, migrate, bank, web, worker
-docker compose exec web python manage.py create_api_key --tenant BANK001 --name demo
+make demo         # sistemi kurar; üç bankaya kullanıcı, API anahtarı ve örnek veri ekler
+make scenarios    # dört görev senaryosunu çalışan sistemde dener, PASS/FAIL yazar
 ```
 
-Son komut API anahtarını bir kez gösterir. API `http://localhost:8000`, banka `http://localhost:8001` adresindedir.
+`make demo` adresi, kullanıcıları ve denenecek adımları yazar. Parola ve anahtarlar `.local/demo-credentials.json` dosyasında da durur. Komut tekrar çalıştırılabilir, var olan veriye dokunmaz. Örnek veri uydurmadır.
 
-Web arayüzü `http://localhost:8000/` adresindedir. Giriş için bir Django kullanıcısı ve onu bankasına bağlayan bir `UserTenant` kaydı gerekir:
-
-```bash
-docker compose exec web python manage.py createsuperuser --username ayse
-docker compose exec web python manage.py shell -c "from django.contrib.auth.models import User; from adapter.models import UserTenant; UserTenant.objects.create(user=User.objects.get(username='ayse'), tenant_id='BANK001')"
-```
+Web arayüzü ve API `http://localhost:8000`, banka `http://localhost:8001` adresindedir. Bu portlar doluysa önce `make env` çalıştırıp `.env` içindeki `WEB_PORT` ve `BANK_PORT` değerlerini değiştirin.
 
 Arayüzde CSV çifti yüklenir, sync başlatılır; krediler, taksitler, alan profili, doğrulama sonuçları ve iş geçmişi görülür.
 
-Verilen maskeli CSV'ler depoda yoktur. Gerçek veri testleri için klasörünü belirtin: `make data-link DATA_SRC=/csv/klasoru`
+Örnek veri olmadan başlatmak ve kullanıcı eklemek için:
+
+```bash
+make up
+docker compose exec web python manage.py create_dashboard_user --tenant BANK001 --username ayse
+docker compose exec web python manage.py create_api_key --tenant BANK001 --name demo
+```
+
+Verilen maskeli CSV'ler depoda yoktur. Klasörünü `make data-link DATA_SRC=/csv/klasoru` ile belirtin; ardından `make demo DATA=masked` onları üç bankaya bölerek yükler.
 
 ## Multi-tenant tasarım kararı
 
@@ -112,7 +113,7 @@ make test         # ek olarak gerçek veri regresyonu
 make lint         # ruff, clippy, rustfmt
 ```
 
-Testler yerelde çalışan PostgreSQL 16'yı kullanır; bağlantı ayarları `.env` dosyasındadır. Rolün veritabanı oluşturma yetkisi olmalıdır:
+Testler yerelde çalışan PostgreSQL 16'yı kullanır; bağlantı ayarları `.env` dosyasındadır. Rolün veritabanı oluşturma yetkisi olmalıdır; parolası `.env` içindeki `POSTGRES_PASSWORD` değeridir:
 
 ```bash
 createuser -P -d app_owner && createdb -O app_owner teamsec
@@ -127,4 +128,4 @@ createuser -P -d app_owner && createdb -O app_owner teamsec
 
 ## Durum
 
-Banka, Rust normalizer, atomik yayın, otomatik sync, REST API ve web arayüzü hazır. Dört görev senaryosu banka, worker, Rust, PostgreSQL ve API zincirinin tamamı üzerinde çalışır.
+Banka, Rust normalizer, atomik yayın, otomatik sync, REST API ve web arayüzü hazır. Dört görev senaryosu banka, worker, Rust, PostgreSQL ve API zincirinin tamamı üzerinde çalışır; `make scenarios` aynı kontrolleri Docker'da çalışan sisteme karşı yapar.
