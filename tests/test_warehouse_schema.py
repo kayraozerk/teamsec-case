@@ -168,7 +168,7 @@ def test_check_constraints_reject_bad_values():
 
 
 def test_composite_pk_models_read_back():
-    # NEDEN: proves Django 5.2 CompositePrimaryKey works on managed=False models (plan R3).
+    # NEDEN: proves Django 5.2 CompositePrimaryKey works on managed=False models.
     from adapter.models import DatasetState, FactLoan
 
     _insert_loan("BANK002", loan="LOAN_9")

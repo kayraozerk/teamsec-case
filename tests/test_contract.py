@@ -92,7 +92,7 @@ def test_every_rule_has_severity(contract):
     missing = sorted(set(PLAN_RULE_IDS) - set(contract.rules))
     assert not missing, f"rules missing in fields.toml: {missing}"
     extra = sorted(set(contract.rules) - set(PLAN_RULE_IDS))
-    assert not extra, f"rules not in the plan catalog: {extra}"
+    assert not extra, f"rules not in the list above: {extra}"
     assert all(r.severity in SEVERITIES for r in contract.rules.values())
     assert contract.rules["X010"].params["tolerance"] == "0.01"
 
@@ -144,7 +144,7 @@ def _warehouse_columns(table):
 def test_types_match_warehouse_columns(contract):
     loan, inst = _warehouse_columns("dw_fact_loan"), _warehouse_columns("dw_fact_installment")
     if not loan or not inst:
-        pytest.skip("warehouse tables not migrated on this branch yet")
+        pytest.skip("warehouse tables are missing")
     expected_type = {
         "money": ("numeric", 20, 2),
         "rate": ("numeric", 14, 10),
@@ -212,7 +212,7 @@ def test_category_vectors_agree_with_maps(contract):
 
 def _fixture_or_skip():
     if not FIXTURE.exists():
-        pytest.skip("tests/fixtures/expected_real.json arrives with WP02")
+        pytest.skip("tests/fixtures/expected_real.json is missing")
     return json.loads(FIXTURE.read_text(encoding="utf-8"))
 
 

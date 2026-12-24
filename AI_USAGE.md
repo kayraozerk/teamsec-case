@@ -18,7 +18,7 @@
    Plandaki iki sayı bu sayede düzeltildi. Testler veriyle ilgili sayıları `tests/fixtures/expected_real.json` dosyasından okur.
 3. **Alan sözleşmesi.** "Gerçek veride sayısı > 0 olan hiçbir kural ERROR olamaz."
    Bu cümle kalıcı bir teste çevrildi; bir kural yanlışlıkla ERROR yapılırsa test kırılıyor.
-4. **Atomik yayın.** "One step per numbered block … matching steps D1–D17" ve "Severity from fields.toml … never hardcode."
+4. **Atomik yayın.** "one step per numbered block …" ve "Severity from fields.toml … never hardcode."
    Transaction adımları kodda da numara sırasıyla okunabiliyor.
 5. **Bağımsız inceleme.** "Bu kodu sen yazmadın. Salt okunur çalış. Gerçek kusur ara: temiz klonda, CI'da, yarış koşulunda, güvenlikte. Engelleyici sorunu nit'ten ayır."
    Log maskesi, yarım dosya ve NUL karakteri hataları bu tür incelemelerde yakalandı.

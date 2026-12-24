@@ -415,7 +415,7 @@ pub fn apply_extra_aliases(contract: &Contract, fields: &mut [FieldDef], json: &
             _ => bail!("--extra-aliases: {field_name:?} is not an enum field"),
         };
         for (alias, code) in aliases {
-            // NEDEN: an alias may only point at an existing canonical code; an LLM that
+            // NEDEN: an alias may only point at an existing canonical code; a file that
             // invents a new code must not get it into the warehouse.
             if !map.values().any(|c| *c == code) {
                 bail!("--extra-aliases: {code:?} is not a canonical code of {field_name:?}");

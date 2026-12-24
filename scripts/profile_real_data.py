@@ -22,13 +22,13 @@ from pathlib import Path
 
 ID_COLS = {"loan_account_number", "customer_id"}
 # NEDEN 0.01: amounts carry 2 decimals, so differences up to one cent are rounding noise
-# (plan X010).
+# (rule X010).
 TOLERANCE = Decimal("0.01")
 # NEDEN: a column with more distinct values is not categorical; stop counting.
 CATEGORY_CAP = 1000
 LARGE_TARGET = 209_715_200  # 200 MiB
 LARGE_TARGET_DECIMAL = 200_000_000
-CLAIMED_GROUPS = 227_530  # expected number of loan groups -> 199,999,921 bytes
+CLAIMED_GROUPS = 227_530  # an earlier estimate, checked below -> 199,999,921 bytes
 Q4 = Decimal("0.0001")
 Q2 = Decimal("0.01")
 Q10 = Decimal("0.0000000001")

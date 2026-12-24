@@ -1,4 +1,4 @@
-"""Error envelope + request id : {"error": {"code", "message", "request_id"}}."""
+"""Error envelope + request id: {"error": {"code", "message", "request_id"}}."""
 
 import logging
 import uuid

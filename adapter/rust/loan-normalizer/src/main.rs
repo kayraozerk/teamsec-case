@@ -2,7 +2,6 @@
 //!
 //! NEDEN a separate CLI (not PyO3): process isolation (a panic/OOM cannot kill the worker),
 //! separate RSS measurement, killable on timeout, and `cargo test` runs without Django.
-//! See planlama K27.
 //!
 //! Exit codes: 0 success (warnings allowed) · 2 at least one data ERROR (report written)
 //! · 3 bad contract / IO / runtime error (message on stderr).
@@ -50,7 +49,7 @@ struct Cli {
     /// report JSON
     #[arg(long)]
     report: PathBuf,
-    /// JSON {field: {alias: code}} (e.g. from the optional LLM step)
+    /// JSON {field: {alias: code}}: extra spellings for this run
     #[arg(long)]
     extra_aliases: Option<PathBuf>,
     #[arg(long)]

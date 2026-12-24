@@ -72,6 +72,18 @@ Banka ayrı bir süreçtir ve veritabanına erişmez; adaptör ona yalnız HTTP 
 
 Alan türleri, oran birimleri, kategori sözlükleri ve kural seviyeleri tek dosyadadır: `adapter/contracts/fields.toml`.
 
+Oranın birimi sütuna göre bellidir; değerin büyüklüğünden tahmin edilmez:
+
+| Gelen değer | Yüzde sütunu (faiz, KKDF, BSMV) | Kesir sütunu (temerrüt olasılığı) |
+|---|---|---|
+| `18.5%` veya `1850 bps` | 0.185 | 0.185 |
+| `18.5` | 0.185 | reddedilir (1'den büyük olasılık) |
+| `0.185` | 0.00185 ve uyarı | 0.185 |
+
+Verilen dosyalarda yüzde sütunlarında 0 ile 1 arasında değer yoktur. `0.9`, %0,9 da olabilir %90 da; bu yüzden değer sütunun birimiyle okunur ve `N013` uyarısıyla işaretlenir.
+
+Kural seviyeleri:
+
 - **FIX:** Yalnız yazım değişir, sayılır.
 - **WARNING:** Veri kabul edilir, raporlanır.
 - **ERROR:** Bütün snapshot reddedilir. Yalnız yapı, tip, aralık, zorunluluk, tekillik ve referans bütünlüğü için kullanılır.

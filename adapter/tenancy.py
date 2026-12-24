@@ -28,8 +28,8 @@ def resolve_tenant(principal, requested_tenant_id) -> str:
     more honest than "no data", and silently answering with the caller's own data would let
     a client believe it received another bank's data.
 
-    NEDEN no database lookup of `requested_tenant_id`: an unknown tenant,
-    so the response can never reveal which tenants exist.
+    NEDEN no database lookup of `requested_tenant_id`: an unknown tenant gets
+    the same 403 as a foreign one, so the response can never reveal which tenants exist.
     """
     if requested_tenant_id is None:
         return principal.tenant_id
@@ -46,7 +46,7 @@ def parse_loan_type(value) -> str:
 
 
 class TenantScopedManager(models.Manager):
-    """The single door to tenant data (L3).
+    """The single door to tenant data.
 
     NEDEN `get_queryset()` raises: with a normal manager, forgetting `.filter(tenant=...)`
     silently returns every bank's rows. Here forgetting is a loud error in the first test

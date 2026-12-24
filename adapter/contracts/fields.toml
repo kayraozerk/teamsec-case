@@ -2,7 +2,7 @@
 # fields.toml — the field contract. ONE source of truth for Rust, pytest,
 # profiling and the UI: field types, units, category maps and rule severities.
 #
-# Every non-obvious choice has a `# NEDEN:` line above it with the plan rule id or the real-data count behind it.
+# Every non-obvious choice has a `# NEDEN:` line above it with the reason or the real-data count behind it.
 # Real-data counts quoted here come from tests/fixtures/expected_real.json.
 #
 # How to read this file (top to bottom, ~20 min):
@@ -126,7 +126,7 @@ N004 = "FIX"       # rate with explicit % -> /100
 N005 = "FIX"       # rate with bps -> /10000
 N006 = "FIX"       # unitless rate in a percent column -> /100
 N008 = "FIX"       # known category alias -> canonical value
-N009 = "ERROR"     # unknown category code (after the optional LLM step), value = UNKNOWN
+N009 = "ERROR"     # unknown category code, value = UNKNOWN
 N010 = "FIX"       # known yes/no alias -> true/false
 # NEDEN: 0.9 in a percent column is read as 0.9% (never re-guessed as 90%), but flagged.
 # Real data: 0 rows.

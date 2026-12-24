@@ -70,7 +70,7 @@ STORED = {
     "most_frequent_count": "most_frequent_count",
 }
 TEXT_TYPES = ("id", "text", "enum")
-# NEDEN scale by contract type: money 2 (K32 examples), rates 10 (NUMERIC(14,10)), else 4.
+# NEDEN scale by contract type: money 2, rates 10 (NUMERIC(14,10)), else 4.
 SCALES = {"money": 2, "rate": 10}
 
 
@@ -127,7 +127,7 @@ def compute_profiles(
 ) -> list[ProfileRow]:
     """Pure computation. `scope=(tenant_id, loan_type)` filters dw_fact_* tables; staging
     tables hold one slot, so no scope. Credit and payment never join (long plans would
-    outweigh the others, K32)."""
+    outweigh the others)."""
     tables = {"credit": credit_table, "payment": payment_table}
     return [
         row

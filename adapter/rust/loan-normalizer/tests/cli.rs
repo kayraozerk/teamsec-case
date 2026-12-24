@@ -365,7 +365,7 @@ fn version_flag() {
     );
 }
 
-// ---- review follow-up regressions (Codex review of WP04) --------------------------------
+// ---- regressions found in review --------------------------------
 
 /// The standard credit row with one column replaced by name.
 fn credit_with(name: &str, value: &str) -> String {

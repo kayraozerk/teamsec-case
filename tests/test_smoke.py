@@ -1,4 +1,4 @@
-"""WP01 smoke tests: the skeleton boots, talks to PostgreSQL, health is public."""
+"""Smoke tests: the skeleton boots, talks to PostgreSQL, health is public."""
 
 import pytest
 from django.db import connection
@@ -13,7 +13,7 @@ def test_health_ok(client):
 
 
 def test_db_vendor_postgres():
-    # NEDEN: plan G-03 — tests must run on real PostgreSQL, never SQLite, because the
+    # NEDEN: tests must run on real PostgreSQL, never SQLite, because the
     # warehouse relies on COPY, composite keys, STDDEV_POP and transactional DDL.
     assert connection.vendor == "postgresql"
 
