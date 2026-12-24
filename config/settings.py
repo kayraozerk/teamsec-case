@@ -125,8 +125,10 @@ FIELDS_CONTRACT = BASE_DIR / "adapter" / "contracts" / "fields.toml"
 
 # Optional: an LLM for category values that the contract does not know (adapter/llm_mapper.py).
 LLM_ENABLED = env_bool("LLM_ENABLED", False)
-LLM_MODEL = env("LLM_MODEL") or "claude-haiku-5-5"
-ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY")
+# NEDEN a local model by default: no value of a bank leaves the machine, and no key is needed.
+LLM_BASE_URL = env("LLM_BASE_URL") or "http://localhost:8091/v1"
+LLM_MODEL = env("LLM_MODEL") or "mlx-community/Qwen3-4B-Instruct-2507-4bit"
+LLM_API_KEY = env("LLM_API_KEY")  # only for services that ask for one
 
 LOGGING = {
     "version": 1,
@@ -141,8 +143,5 @@ LOGGING = {
         "django.server": {"handlers": ["console"], "level": "INFO", "propagate": False},
         # NEDEN: at DEBUG level httpcore logs every request header, also the bank key.
         "httpcore": {"level": "INFO"},
-        "httpcore2": {"level": "INFO"},
-        # NEDEN: at DEBUG level the SDK logs the whole request.
-        "anthropic": {"level": "INFO"},
     },
 }

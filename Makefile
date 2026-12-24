@@ -36,6 +36,14 @@ demo: up ## Stack + users + data for three banks (DATA=masked: the CSVs of data-
 scenarios: ## The 4 task scenarios over HTTP against the running stack, as a PASS/FAIL table
 	@python3 -m scripts.scenarios
 
+.PHONY: llm llm-check
+LLM_MODEL ?= mlx-community/Qwen3-4B-Instruct-2507-4bit
+llm: ## Local model for the optional category mapping (Apple silicon; 2 GB download once)
+	uvx --from mlx-lm==0.32.2 mlx_lm.server --model $(LLM_MODEL) --host 127.0.0.1 --port 8091
+
+llm-check: ## Ask the running model about 47 known values and compare (after a model change)
+	$(UV) python -m scripts.llm_check
+
 down: ## Stop the stack (keeps volumes)
 	$(COMPOSE) down
 

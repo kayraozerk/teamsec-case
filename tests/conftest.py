@@ -13,9 +13,9 @@ TENANTS = import_module("adapter.migrations.0003_seed_tenants").TENANTS
 
 @pytest.fixture(autouse=True)
 def _no_llm(settings):
-    """NEDEN: a developer's .env may switch the LLM on; tests must neither call nor pay for it."""
+    """NEDEN: a developer's .env may switch the LLM on; tests must not call it."""
     settings.LLM_ENABLED = False
-    settings.ANTHROPIC_API_KEY = ""
+    settings.LLM_API_KEY = ""
 
 
 def _seed():

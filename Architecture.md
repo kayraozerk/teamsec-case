@@ -18,7 +18,7 @@ flowchart LR
     K -- COPY + transaction --> D[(PostgreSQL 16<br/>dw_* ve ctl_*)]
     W --> D
     W -- CSV yükleme --> B
-    K -. opsiyonel: yalnız kategori değeri .-> L[LLM servisi]
+    K -. opsiyonel: yalnız kategori değeri .-> L[yerel LLM]
 ```
 
 | Bileşen | Sorumluluk | Kod |
@@ -108,6 +108,7 @@ Yükleme, indirme, Rust ve `COPY` katmanları akış hâlinde çalışır; dosya
 | Paylaşılan şema + `tenant_id` | Tek migration, basit işletim | Tenant başına şema veya veritabanı |
 | Arayüz sayfaları veriyi API view'larından alır | Tenant filtresi ve parametre kontrolü tek yerde durur | Ayrı ORM sorguları |
 | Grafikler sunucuda üretilen SVG, tek küçük JS dosyası | Dış kütüphane ve derleme adımı gerekmez | Chart.js + HTMX |
+| LLM yerel çalışır (Qwen3 4B), adresi ayarlanabilir | Kategori değeri bilgisayardan çıkmaz, anahtar gerekmez | Bulut servisi: daha büyük model, ama veri dışarı gider |
 | Profil SQL ile hesaplanır | Kesin ondalık sonuç, sabit bellek | pandas |
 
 ## 10. Bilinen sınırlar
@@ -117,7 +118,7 @@ Yükleme, indirme, Rust ve `COPY` katmanları akış hâlinde çalışır; dosya
 - Cevabın HTTP başlıklarını bayt bayt gönderen bozuk bir banka süre sınırına takılmaz ve worker'ı bekletir. Veri etkilenmez.
 - Oturum çerezi `Secure` işaretli değildir, çünkü yerel kurulum HTTP kullanır. HTTPS arkasında `SESSION_COOKIE_SECURE` ve `CSRF_COOKIE_SECURE` açılmalıdır.
 - Tenant ayrımı uygulama katmanında ve anahtarlardadır; PostgreSQL satır düzeyi güvenliği (RLS) kullanılmaz. Eklemek için bütün tablolarda `tenant_id` hazırdır.
-- LLM, listedeki yanlış bir kodu seçebilir. Bunu yakalayan otomatik bir kontrol yoktur; eşleme `N014` uyarısı ve kayıt tablosuyla görünür kılınır, insan onayı istenmez.
+- LLM, listedeki yanlış bir kodu seçebilir; örneğin `ÖDNMŞ` değerini "ödenmemiş" sanır. Bunu yakalayan otomatik bir kontrol yoktur; eşleme `N014` uyarısı ve kayıt tablosuyla görünür kılınır, insan onayı istenmez.
 - Bir iş LLM'e yaklaşık 60 saniyeden uzun süre soru sormaz; bu sürede diğer bankaların işleri bekler. Süre sorular arasında denetlenir, cevabını bayt bayt gönderen bir servis bunu uzatabilir.
 - Yalnız CR ile satır sonlandıran dosyalar reddedilir.
 - Eski sürümler ambarda tutulmaz; banka son üç sürümü saklar.

@@ -112,14 +112,17 @@ curl -H "X-API-Key: $KEY" "http://localhost:8000/api/llm-mappings"
 
 ## LLM destekli kategori eşleme (opsiyonel)
 
-Sözlükte olmayan bir kategori değeri (ör. `KPL`) normalde `UNKNOWN` olarak işaretlenir ve sürüm reddedilir. Bu özellik açıksa worker değerin hangi standart koda karşılık geldiğini Claude'a sorar. Açmak için `.env` dosyasına ekleyip `make up` çalıştırın:
+Sözlükte olmayan bir kategori değeri (ör. `KPL`) normalde `UNKNOWN` olarak işaretlenir ve sürüm reddedilir. Bu özellik açıksa worker, değerin hangi standart koda karşılık geldiğini bir dil modeline sorar. Varsayılan model bilgisayarda çalışır; API anahtarı gerekmez.
 
 ```bash
-LLM_ENABLED=true
-ANTHROPIC_API_KEY=...
+make llm          # Qwen3 4B modelini başlatır (Apple işlemcili Mac; ilk seferde 2 GB iner), açık kalmalı
+# .env içinde LLM_ENABLED=true yapın, ardından:
+make up
 ```
 
-**Dışarıya ne gidiyor?** Bankadan gelen veri olarak yalnız eşlenecek kategori değeri gider. Yanında sütun adı ve kendi sözlüğümüz (kodlar ve bilinen yazımlar) bulunur. Kredi, müşteri ve banka bilgisi gönderilmez, çünkü eşleme için gerekmez ve finansal veri dış servise çıkmamalıdır. Şunlar hiç gönderilmez:
+OpenAI chat API'sini konuşan başka bir sunucu (Ollama, LM Studio veya bir bulut servisi) için `.env` içindeki `LLM_DOCKER_URL` (Docker içinden görünen adres), `LLM_BASE_URL` (aynı sunucunun bilgisayardan görünen adresi, `make llm-check` için), `LLM_MODEL` ve gerekiyorsa `LLM_API_KEY` değiştirilir. Ortamdaki proxy ayarları kullanılmaz. Yalnız yukarıdaki kurulum denendi.
+
+**Modele ne gidiyor?** Bankadan gelen veri olarak yalnız eşlenecek kategori değeri gider. Yanında sütun adı ve kendi sözlüğümüz (kodlar, anlamları ve bilinen yazımlar) bulunur. Kredi, müşteri ve banka bilgisi gönderilmez, çünkü eşleme için gerekmez. Yerel modelle bu değer de bilgisayardan çıkmaz. Adres bir dış servisi gösterebileceği için aşağıdaki kurallar her durumda geçerlidir. Şunlar hiç gönderilmez:
 
 - 40 karakterden veya dört kelimeden uzun metinler ve art arda dört rakam içeren değerler (kimlik, tarih),
 - 20'den fazla yeni bilinmeyen değeri olan sütunlar,
@@ -131,6 +134,7 @@ Bu denetim yazıma bakar, anlama bakamaz: sütunlar kaymışsa ve dosyada en ço
 - **Fallback:** Servise ulaşılamazsa ya da cevap geçersizse değer `UNKNOWN` kalır ve `N009` hatasıyla raporlanır. Elle yeni bir sync tekrar sorar.
 - **Prompt injection:** Değer, talimatlardan ayrı bir JSON alanında ve tek başına gönderilir; modelin aracı yoktur. Kötü niyetli bir değer en fazla kendisi için listedeki yanlış bir kodu seçtirebilir.
 - **Cache ve kayıt:** Cevap banka başına bir kez alınır, `ctl_llm_mapping` tablosunda değer, kod, model ve zamanla saklanır, arayüzde **AI eşlemeleri** sekmesinde görünür. Eşlenen satırlar ayrıca `N014` uyarısıyla sayılır, çünkü model listedeki yanlış kodu da seçebilir.
+- **Doğruluk:** `make llm-check`, elle etiketlenmiş 47 değeri gerçek modele sorar. Qwen3 4B 44 tanesini doğru eşledi, birine belirsiz dedi, ikisinde yanlış kod seçti (`ÖDNMŞ` → `OPEN`, `7A` → `ACTIVE`). İstem bu değerlerin çoğuna bakılarak seçildi; yeni değerlerde sonuç daha düşük olabilir.
 - **Testler:** LLM her testte sahtedir; ağ kapalıdır.
 
 ## Testler
