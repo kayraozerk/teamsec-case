@@ -28,7 +28,7 @@ make scenarios    # dört görev senaryosunu çalışan sistemde dener, PASS/FAI
 
 `make demo` adresi, kullanıcıları ve denenecek adımları yazar. Parola ve anahtarlar `.local/demo-credentials.json` dosyasında da durur. Komut tekrar çalıştırılabilir, var olan veriye dokunmaz. Örnek veri uydurmadır.
 
-Web arayüzü ve API `http://localhost:8000`, banka `http://localhost:8001` adresindedir. Bu portlar doluysa önce `make env` çalıştırıp `.env` içindeki `WEB_PORT` ve `BANK_PORT` değerlerini değiştirin.
+Web arayüzü ve API `http://localhost:8000`, banka `http://localhost:8001` adresindedir. Bu portlar doluysa önce `make env` çalıştırıp `.env` içindeki `WEB_PORT`, `BANK_PORT` ve `DB_HOST_PORT` (5433) değerlerini değiştirin.
 
 Arayüzde CSV çifti yüklenir, sync başlatılır; krediler, taksitler, alan profili, doğrulama sonuçları ve iş geçmişi görülür.
 
@@ -40,7 +40,7 @@ docker compose exec web python manage.py create_dashboard_user --tenant BANK001 
 docker compose exec web python manage.py create_api_key --tenant BANK001 --name demo
 ```
 
-Verilen maskeli CSV'ler depoda yoktur. Klasörünü `make data-link DATA_SRC=/csv/klasoru` ile belirtin; ardından `make demo DATA=masked` onları üç bankaya bölerek yükler.
+Verilen maskeli CSV'ler depoda yoktur. Klasörünü `make data-link DATA_SRC=/csv/klasoru` ile belirtin; ardından `make demo DATA=masked` onları üç bankaya bölerek yükler ve demo verisinin yerine geçirir.
 
 ## Multi-tenant tasarım kararı
 
@@ -93,7 +93,7 @@ curl -X POST -H "X-API-Key: $KEY" -H "Content-Type: application/json" \
 curl -H "X-API-Key: $KEY" "http://localhost:8000/api/data?tenant_id=BANK001&loan_type=RETAIL&page=1&page_size=50"
 
 # Taksitler
-curl -H "X-API-Key: $KEY" "http://localhost:8000/api/data?tenant_id=BANK001&loan_type=RETAIL&resource=installments&loan_account_number=LOAN_004441"
+curl -H "X-API-Key: $KEY" "http://localhost:8000/api/data?tenant_id=BANK001&loan_type=RETAIL&resource=installments&loan_account_number=LOAN_000012"
 
 # Alan istatistikleri
 curl -H "X-API-Key: $KEY" "http://localhost:8000/api/profiling?tenant_id=BANK001&loan_type=RETAIL"
@@ -103,7 +103,7 @@ curl -H "X-API-Key: $KEY" "http://localhost:8000/api/jobs?loan_type=RETAIL"
 curl -H "X-API-Key: $KEY" "http://localhost:8000/api/validation?loan_type=RETAIL"
 ```
 
-`/api/data` kredilerde numaranın bir parçasıyla aramayı da destekler: `&search=4441`. API yalnız JSON kabul eder; dosya gönderilirse `415` döner. Para ve oranlar kesinlik kaybolmasın diye metin olarak döner.
+`/api/data` kredilerde numaranın bir parçasıyla aramayı da destekler: `&search=0012`. API yalnız JSON kabul eder; dosya gönderilirse `415` döner. Para ve oranlar kesinlik kaybolmasın diye metin olarak döner.
 
 ## Testler
 

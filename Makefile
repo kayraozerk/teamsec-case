@@ -18,9 +18,14 @@ env: ## Create .env from .env.example if missing
 	@test -f .env || { (umask 077; python3 -c "import re,secrets,pathlib;s=pathlib.Path('.env.example').read_text();pathlib.Path('.env').write_text(re.sub(r'change-me[\w-]*',lambda m:secrets.token_hex(32),s))") && echo "created .env with random passwords and keys"; }
 
 up: env ## Build and start db, migrate, bank, web, worker; wait for health
-	@$(COMPOSE) up -d --build --wait || { $(COMPOSE) logs --tail=5 migrate; \
-		echo "Yukarıda 'password authentication failed' varsa veritabanı eski bir .env ile kurulmuş:"; \
-		echo "eski .env dosyasını geri koyun ya da 'make clean' ile bu projenin verisini silin."; exit 1; }
+	@$(COMPOSE) up -d --build --wait || { \
+		if $(COMPOSE) logs --tail=20 migrate 2>/dev/null | grep "password authentication failed"; then \
+			echo "Veritabanı eski bir .env ile kurulmuş: eski .env dosyasını geri koyun ya da"; \
+			echo "'make clean' ile bu projenin verisini silin."; \
+		else \
+			echo "Sistem başlamadı; nedeni yukarıda. Docker açık mı? Port doluysa .env içindeki"; \
+			echo "WEB_PORT, BANK_PORT veya DB_HOST_PORT değerini değiştirin."; \
+		fi; exit 1; }
 	@echo "web:  http://$$($(COMPOSE) port web 8000)"
 	@echo "bank: http://$$($(COMPOSE) port bank 8001)"
 

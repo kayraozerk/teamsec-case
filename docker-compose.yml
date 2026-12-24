@@ -46,6 +46,8 @@ services:
     environment:
       <<: *app-env
       DJANGO_SETTINGS_MODULE: config.settings_bank
+      # NEDEN empty: .env also holds database passwords; the bank has no database.
+      APP_RW_PASSWORD: ""
       POSTGRES_PASSWORD: ""
     command: ["gunicorn", "config.wsgi_bank", "--bind", "0.0.0.0:8001", "--timeout", "300"]
     ports:

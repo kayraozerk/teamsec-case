@@ -43,7 +43,7 @@ def accounts(stack: Stack) -> tuple[dict, bool]:
         created[bank] = {
             "username": username,
             "password": manage("create_dashboard_user", *user),
-            "api_key": manage("create_api_key", "--tenant", bank, "--name", "demo"),
+            "api_key": manage("create_api_key", "--tenant", bank, "--name", "demo", "--replace"),
         }
     save_private(CREDENTIALS, json.dumps(created, indent=2) + "\n")
     stack.api_keys = {bank: account["api_key"] for bank, account in created.items()}
@@ -112,7 +112,9 @@ def print_guide(stack: Stack, users: dict, is_new: bool) -> None:
         print(f"\nParola ve anahtarlar bir daha gösterilmez; kopyaları {path} dosyasında.")
     else:
         print(f"\nKullanıcılar önceden oluşturulmuştu; parola ve anahtarları {path} dosyasında.")
-        print("Yenilerini üretmek için dosyayı silip 'make demo' komutunu tekrarlayın.")
+        print(
+            "Yenilerini üretmek için dosyayı silip 'make demo' komutunu tekrarlayın; eskiler geçersiz olur."
+        )
     folder = TRY_IT.relative_to(ROOT)
     print(f"""
 Deneyin:

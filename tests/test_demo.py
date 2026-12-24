@@ -8,10 +8,11 @@ import pytest
 from django.contrib.auth import authenticate
 from django.core.management import CommandError, call_command
 
+from adapter.keys import verify_api_key
 from adapter.models import DatasetState, SyncStatus, Tenant, UserTenant, ValidationSummary
 from scripts import demo, scenarios
 from scripts.demo_data import invented_snapshot, split_masked_files
-from scripts.live_stack import Response, Stack, StackError
+from scripts.live_stack import Response, Stack, StackError, SyncTimeout
 from tests.sync_helpers import fake_bank, run_new_job, snapshot_handler
 
 
@@ -60,6 +61,21 @@ def test_create_tenant_twice_gives_one_bank_with_two_slots():
         call_command("create_tenant", "--tenant", "BANK004", "--name", "Bank Four", stdout=None)
     assert Tenant.objects.filter(pk="BANK004").count() == 1
     assert DatasetState.objects.for_tenant("BANK004").count() == 2
+
+
+@pytest.mark.django_db
+def test_replacing_an_api_key_revokes_only_the_older_keys_of_that_name():
+    def create(tenant, name, *extra):
+        out = StringIO()
+        args = ("--tenant", tenant, "--name", name, *extra)
+        call_command("create_api_key", *args, stdout=out, stderr=StringIO())
+        return out.getvalue().strip()
+
+    old, other_name = create("BANK001", "demo"), create("BANK001", "mobile")
+    other_bank = create("BANK002", "demo")
+    new = create("BANK001", "demo", "--replace")
+    assert verify_api_key(old) is None
+    assert all(verify_api_key(key) for key in (new, other_name, other_bank))
 
 
 # ---- demo data ---------------------------------------------------------------------------
@@ -165,6 +181,19 @@ def test_table_shows_pass_and_fail(capsys):
     assert "PASS  1  iyi" in printed
     assert "FAIL  2  kotu" in printed
     assert 'assert harness == "something else"' in printed
+
+
+def test_scenarios_stop_when_the_worker_does_not_answer():
+    calls = []
+
+    def check(harness):
+        """One scenario."""
+        calls.append(harness)
+        raise SyncTimeout("no worker")
+
+    with pytest.raises(SyncTimeout):
+        scenarios.run(None, (check, check))
+    assert len(calls) == 1
 
 
 def test_all_four_scenarios_run_and_only_on_test_banks():

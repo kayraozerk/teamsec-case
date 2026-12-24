@@ -13,7 +13,7 @@ import time
 import traceback
 from types import SimpleNamespace
 
-from scripts.live_stack import Stack, StackError, manage
+from scripts.live_stack import Stack, StackError, SyncTimeout, manage
 
 # NEDEN a stand-in for pytest: python3 on the host does not have it, and the scenario file uses it
 # only to set a mark. NEDEN not a Mock: if the file needs more of pytest one day, this must break
@@ -83,7 +83,8 @@ def prepare(stack: Stack) -> None:
         )
     for bank in TEST_BANKS.values():
         manage("create_tenant", "--tenant", bank, "--name", f"Scenario test {bank}")
-        stack.api_keys[bank] = manage("create_api_key", "--tenant", bank, "--name", "scenarios")
+        key = ("--tenant", bank, "--name", "scenarios", "--replace")
+        stack.api_keys[bank] = manage("create_api_key", *key)
 
 
 def run(harness, checks=CHECKS) -> int:
@@ -93,6 +94,8 @@ def run(harness, checks=CHECKS) -> int:
         start, problem = time.monotonic(), None
         try:
             check(harness)
+        except SyncTimeout:  # the worker is not running; the other checks would wait as long
+            raise
         except Exception as exc:  # NEDEN all: a wrong answer can also end in a KeyError
             place = traceback.extract_tb(exc.__traceback__)[:2][-1]  # the line in the scenario
             problem = f"satır {place.lineno}: {place.line}"

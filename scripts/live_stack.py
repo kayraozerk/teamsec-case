@@ -26,6 +26,10 @@ class StackError(Exception):
     """Something outside the checked behaviour is wrong; the text is meant for the user."""
 
 
+class SyncTimeout(StackError):
+    """The worker did not finish a job in time."""
+
+
 class Response:
     """The three things the scenario tests use of a response."""
 
@@ -142,8 +146,9 @@ class Stack:
             if job["status"] in FINAL:
                 return job
             time.sleep(0.3)
-        raise StackError(
-            f"Sync işi {SYNC_TIMEOUT_S} saniyede bitmedi. Worker: docker compose logs worker"
+        raise SyncTimeout(
+            f"Sync işi {SYNC_TIMEOUT_S} saniyede bitmedi. Worker çalışıyor mu? "
+            "docker compose ps, docker compose logs worker"
         )
 
 
