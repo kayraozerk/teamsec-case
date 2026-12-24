@@ -1,4 +1,4 @@
-"""Read API: data, profiling, job history, validation summary.
+"""Read API: data, profiling, job history, validation summary, LLM mappings.
 
 Every view does the same three steps: tenant from the credential (403), parameter whitelist
 and values (400), then queries that start with `.for_tenant(tenant)`.
@@ -10,7 +10,14 @@ from decimal import Decimal
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from adapter.models import DatasetState, FactInstallment, FactLoan, SyncJob, ValidationSummary
+from adapter.models import (
+    DatasetState,
+    FactInstallment,
+    FactLoan,
+    LlmMapping,
+    SyncJob,
+    ValidationSummary,
+)
 from adapter.profiling import read_profiles
 from adapter.tenancy import InvalidRequest, parse_loan_type
 from api.auth import tenant_from_request
@@ -167,3 +174,19 @@ class ValidationView(APIView):
                 "rules": rules,
             }
         )
+
+
+class LlmMappingsView(APIView):
+    """GET /api/llm-mappings: which code the LLM gave to which unknown value, and when.
+
+    NEDEN no loan_type: an answer belongs to a column and is used for both loan types.
+    """
+
+    def get(self, request):
+        tenant = tenant_from_request(request)
+        check_params(request, PAGE_PARAMS)
+        columns = ("field", "value", "code", "model", "created_at", "job_id")
+        rows = LlmMapping.objects.for_tenant(tenant).order_by("-created_at", "-id")
+        with read_snapshot():
+            paging, page = paginate(request, rows.values(*columns))
+        return Response({"tenant_id": tenant, **paging, "results": page})

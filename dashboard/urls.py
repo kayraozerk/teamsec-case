@@ -24,6 +24,7 @@ urlpatterns = [
     path("dashboard/<str:loan_type>/profile", views.profile, name="profile"),
     path("dashboard/<str:loan_type>/validation", views.validation, name="validation"),
     path("dashboard/<str:loan_type>/history", views.history, name="history"),
+    path("dashboard/<str:loan_type>/mappings", views.mappings, name="mappings"),
     path("dashboard/<str:loan_type>/upload", views.upload, name="upload"),
     path("dashboard/<str:loan_type>/sync", views.sync, name="sync"),
     path("dashboard/<str:loan_type>/status", views.status, name="status"),

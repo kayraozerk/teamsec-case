@@ -21,7 +21,7 @@ pub const UNKNOWN: &str = "UNKNOWN";
 #[derive(Debug, Clone, PartialEq)]
 pub struct Parsed<T> {
     pub value: T,
-    /// Rule triggered by a successful conversion (N002, N004, N005, N006, N008, N010, N013).
+    /// Rule triggered by a successful conversion (N002, N004, N005, N006, N008, N010, N013, N014).
     pub note: Option<&'static str>,
 }
 
@@ -182,6 +182,7 @@ pub fn parse_int(s: &str) -> Outcome<i64> {
 }
 
 /// Category via the field's map, then the field's `--extra-aliases`.
+/// N014 marks every value that came from the extra aliases (an LLM chose the code).
 /// N008 only when the output differs from the trimmed input (`PAID` -> PAID is no rule).
 pub fn map_enum<'a>(
     s: &str,
@@ -192,8 +193,11 @@ pub fn map_enum<'a>(
         return Ok(None);
     }
     let key = normalize_key(s);
-    match map.get(&key).or_else(|| extra.get(&key)) {
-        Some(code) => ok(code.as_str(), (code != s).then_some("N008")),
+    if let Some(code) = map.get(&key) {
+        return ok(code.as_str(), (code != s).then_some("N008"));
+    }
+    match extra.get(&key) {
+        Some(code) => ok(code.as_str(), Some("N014")),
         None => Err(FieldError {
             rule: "N009",
             fallback: Some(UNKNOWN),
@@ -327,7 +331,7 @@ mod tests {
         let extra = HashMap::from([("KPL".to_string(), "PAID".to_string())]);
         assert_eq!(
             map_enum("kpl", &map, &extra).unwrap().unwrap().note,
-            Some("N008")
+            Some("N014")
         );
     }
 

@@ -18,6 +18,7 @@ flowchart LR
     K -- COPY + transaction --> D[(PostgreSQL 16<br/>dw_* ve ctl_*)]
     W --> D
     W -- CSV yükleme --> B
+    K -. opsiyonel: yalnız kategori değeri .-> L[LLM servisi]
 ```
 
 | Bileşen | Sorumluluk | Kod |
@@ -90,6 +91,8 @@ Kural seviyeleri:
 
 Verilen örnek dosyalarda aritmetik tutarsızlıklar yaygın olduğu için bunlar WARNING'dir.
 
+**LLM ile kategori eşleme (opsiyonel, varsayılan kapalı).** Rust, tanımadığı kategori değerlerini raporlar. Worker (`adapter/llm_mapper.py`) her değeri önce `ctl_llm_mapping` tablosunda arar, yoksa modele sorar. Kabul edilen cevaplar Rust'a ek sözlük olarak verilir ve dosya yeniden işlenir; sözlüğümüz her zaman önceliklidir. Cache banka başınadır: bir bankanın dosyası başka bir bankanın eşlemesini belirleyemez. Model, istem veya sözlük değişirse eski cevaplar kullanılmaz. Gönderilen veri ve önlemler: [README](README.md#llm-destekli-kategori-eşleme-opsiyonel).
+
 ## 8. Büyük dosyalar
 
 Yükleme, indirme, Rust ve `COPY` katmanları akış hâlinde çalışır; dosya belleğe bütün olarak alınmaz. Dosya sınırı 256 MiB'dir.
@@ -114,5 +117,7 @@ Yükleme, indirme, Rust ve `COPY` katmanları akış hâlinde çalışır; dosya
 - Cevabın HTTP başlıklarını bayt bayt gönderen bozuk bir banka süre sınırına takılmaz ve worker'ı bekletir. Veri etkilenmez.
 - Oturum çerezi `Secure` işaretli değildir, çünkü yerel kurulum HTTP kullanır. HTTPS arkasında `SESSION_COOKIE_SECURE` ve `CSRF_COOKIE_SECURE` açılmalıdır.
 - Tenant ayrımı uygulama katmanında ve anahtarlardadır; PostgreSQL satır düzeyi güvenliği (RLS) kullanılmaz. Eklemek için bütün tablolarda `tenant_id` hazırdır.
+- LLM, listedeki yanlış bir kodu seçebilir. Bunu yakalayan otomatik bir kontrol yoktur; eşleme `N014` uyarısı ve kayıt tablosuyla görünür kılınır, insan onayı istenmez.
+- Bir iş LLM'e yaklaşık 60 saniyeden uzun süre soru sormaz; bu sürede diğer bankaların işleri bekler. Süre sorular arasında denetlenir, cevabını bayt bayt gönderen bir servis bunu uzatabilir.
 - Yalnız CR ile satır sonlandıran dosyalar reddedilir.
 - Eski sürümler ambarda tutulmaz; banka son üç sürümü saklar.

@@ -22,8 +22,8 @@ use crate::normalize::normalize_key;
 pub const RUST_RULES: &[&str] = &[
     "F001", "F003", "F004", "F005", "F006", "F007", "F008", "F009", "F011", "F012", "F013", "V001",
     "V002", "V004", "V005", "V008", "V011", "V016", "V018", "N001", "N002", "N003", "N004", "N005",
-    "N006", "N008", "N009", "N010", "N013", "D001", "D002", "D005", "D006", "X007", "X008", "X009",
-    "X010", "X011", "X015",
+    "N006", "N008", "N009", "N010", "N013", "N014", "D001", "D002", "D005", "D006", "X007", "X008",
+    "X009", "X010", "X011", "X015",
 ];
 
 /// The three date formats the task allows. NEDEN: `parse_date` has one match arm per

@@ -352,6 +352,7 @@ fn unknown_category_is_reported_and_extra_aliases_map_it() {
     );
     assert_eq!(r.code, 0, "{}", r.stderr);
     assert!(r.output.contains(",PAID,"));
+    assert_eq!((count(&r, "N014"), count(&r, "N008")), (1, 0));
 }
 
 #[test]

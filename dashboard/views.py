@@ -13,7 +13,14 @@ from adapter.bank_client import BankClient, BankError, UploadRefused
 from adapter.job_queue import ACTIVE, request_sync
 from adapter.models import DatasetState, SyncStatus
 from adapter.tenancy import LOAN_TYPES
-from api.read_views import DataView, JobsView, ProfilingView, ValidationView, jobs_of
+from api.read_views import (
+    DataView,
+    JobsView,
+    LlmMappingsView,
+    ProfilingView,
+    ValidationView,
+    jobs_of,
+)
 from dashboard.access import read_api, tenant_page
 from dashboard.forms import MIB, UploadForm
 from dashboard.labels import UPLOAD_ERRORS
@@ -26,6 +33,7 @@ TABS = {
     "profile": "Profil",
     "validation": "Doğrulama",
     "history": "Geçmiş",
+    "mappings": "AI eşlemeleri",
     "upload": "Yükleme",
 }
 SEVERITIES = ("ERROR", "WARNING", "FIX")  # the order on the validation page
@@ -162,6 +170,13 @@ def _last_checked_job(tenant: str, loan_type: str) -> str | None:
 def history(request, tenant, loan_type):
     listing = read_api(request, JobsView, loan_type=loan_type, **_given(request, "page"))
     return _page(request, tenant, loan_type, "history", listing=listing)
+
+
+@require_GET
+@tenant_page
+def mappings(request, tenant, loan_type):
+    listing = read_api(request, LlmMappingsView, **_given(request, "page"))
+    return _page(request, tenant, loan_type, "mappings", listing=listing)
 
 
 @tenant_page

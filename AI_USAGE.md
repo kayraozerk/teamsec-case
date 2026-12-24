@@ -4,7 +4,7 @@
 
 | Araç | Kullanıldığı iş |
 |---|---|
-| Claude Code (Opus) | Mimari, proje iskeleti (Django, Docker, CI), senaryo testleri, alan sözleşmesi, Rust normalizer, atomik yayın (`publish`), sync kuyruğu ve worker, web arayüzü, büyük dosya ölçümleri, tek komutluk demo, bağımsız kod ve güvenlik incelemesi |
+| Claude Code (Opus) | Mimari, proje iskeleti (Django, Docker, CI), senaryo testleri, alan sözleşmesi, Rust normalizer, atomik yayın (`publish`), sync kuyruğu ve worker, web arayüzü, LLM ile kategori eşleme, büyük dosya ölçümleri, tek komutluk demo, bağımsız kod ve güvenlik incelemesi |
 | Claude Code (Sonnet) | Gerçek veri profili, simüle banka, veritabanı şeması, kimlik doğrulama, banka istemcisi, profiling, okuma API'si |
 | Codex (GPT) | Plan taslakları ve eleştirileri; ikinci model olarak bağımsız inceleme (sözleşme vektörleri, Rust normalizer, profiling, `publish`) |
 

@@ -54,7 +54,7 @@ pub struct Cell<'a> {
     pub value: Result<Option<Value<'a>>, FieldError>,
     /// outer whitespace was trimmed (N001)
     pub trimmed: bool,
-    /// conversion rule of a successful parse (N002/N004/N005/N006/N008/N010/N013)
+    /// conversion rule of a successful parse (N002/N004/N005/N006/N008/N010/N013/N014)
     pub note: Option<&'static str>,
     /// min/max rule broken by the value (V005, V017, V019, ...). NEDEN separate from
     /// `value`: a WARNING bound (V019) must keep the value; only a runtime ERROR
