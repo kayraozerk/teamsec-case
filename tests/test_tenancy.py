@@ -1,4 +1,4 @@
-"""WP08: tenant resolution + the single-door manager (plan §5.1 L2-L4)."""
+"""Tenant resolution + the single-door manager."""
 
 import pytest
 

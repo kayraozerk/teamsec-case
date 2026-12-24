@@ -4,7 +4,7 @@
 
 | Araç | Kullanıldığı iş |
 |---|---|
-| Claude Code (Opus) | Mimari, proje iskeleti (Django, Docker, CI), senaryo testleri, alan sözleşmesi, Rust normalizer, atomik yayın (`publish`), sync kuyruğu ve worker, web arayüzü, bağımsız kod ve güvenlik incelemesi |
+| Claude Code (Opus) | Mimari, proje iskeleti (Django, Docker, CI), senaryo testleri, alan sözleşmesi, Rust normalizer, atomik yayın (`publish`), sync kuyruğu ve worker, web arayüzü, büyük dosya ölçümleri, tek komutluk demo, bağımsız kod ve güvenlik incelemesi |
 | Claude Code (Sonnet) | Gerçek veri profili, simüle banka, veritabanı şeması, kimlik doğrulama, banka istemcisi, profiling, okuma API'si |
 | Codex (GPT) | Plan taslakları ve eleştirileri; ikinci model olarak bağımsız inceleme (sözleşme vektörleri, Rust normalizer, profiling, `publish`) |
 
@@ -18,8 +18,8 @@
    Plandaki iki sayı bu sayede düzeltildi. Testler veriyle ilgili sayıları `tests/fixtures/expected_real.json` dosyasından okur.
 3. **Alan sözleşmesi.** "Gerçek veride sayısı > 0 olan hiçbir kural ERROR olamaz."
    Bu cümle kalıcı bir teste çevrildi; bir kural yanlışlıkla ERROR yapılırsa test kırılıyor.
-4. **Atomik yayın.** "one step per numbered block matching plan §4.4 steps D1–D17" ve "Severity from fields.toml … never hardcode."
-   Transaction adımları kodda da plandaki sırayla okunabiliyor.
+4. **Atomik yayın.** "One step per numbered block … matching steps D1–D17" ve "Severity from fields.toml … never hardcode."
+   Transaction adımları kodda da numara sırasıyla okunabiliyor.
 5. **Bağımsız inceleme.** "Bu kodu sen yazmadın. Salt okunur çalış. Gerçek kusur ara: temiz klonda, CI'da, yarış koşulunda, güvenlikte. Engelleyici sorunu nit'ten ayır."
    Log maskesi, yarım dosya ve NUL karakteri hataları bu tür incelemelerde yakalandı.
 
@@ -39,6 +39,7 @@
 | Cevap vermeyen bankayı her listede tekrar tekrar denemek | Tek bir sessiz banka, diğerlerini dakikalarca bekletiyordu | Bağımsız inceleme, sanal saatle ölçtü | Taramada tek istek ve 5 saniye sınırı |
 | Sync bitince yükleme sayfasını yeniden yüklemek | Başarısız olmuş bir yüklemeyi kullanıcı düğmeye basmadan tekrar gönderiyordu | Bağımsız inceleme, tarayıcıda denedi | Sayfa yenilemesi yalnız GET ile yapılıyor |
 | Yükleme korumasında `/api/` adreslerini atlamak | Giriş yapmamış biri büyük dosyaları diske yazdırabiliyordu | Bağımsız inceleme, 800 MB'lık istek gönderdi | Dosyalar okunmadan `415` ile reddediliyor |
+| Kirli veri testinin yazımları sözleşmenin kendisinden alması | Sözleşmede bir eşleme yanlış olsa test yine geçerdi | Bağımsız inceleme `UNPAID` eşlemesini bozdu, hiçbir test kırılmadı | Kabul edilen her yazım, elle yazılmış test vektörlerine eklendi |
 | Mükerrer kredide bütün çapraz kontrolleri çalıştırmak | Eşleşme sayısı patlayıp zaman aşımına yol açabilirdi | Codex incelemesi | Mükerrer bulununca bu kontroller atlanıyor |
 
 İnceleme çıktısı da sorgulandı: Codex'in bir test satırı hakkındaki uyarısı, dosyanın baytlarına bakılınca yanlış alarm çıktı ve uygulanmadı.
@@ -50,5 +51,6 @@
 - **Gerçek veri regresyonu:** Verilen dört CSV'de kural sayıları, bağımsız profil betiğinin sonuçlarıyla karşılaştırılır. Veri depoda olmadığı için bu testler CI'da değil, yerelde çalışır.
 - **Hata enjeksiyonu ve eşzamanlılık:** Yayın yarıda kesilir, eski bir sürümün yenisini ezemediği sınanır, yayın sırasında ikinci bir bağlantıdan okuma yapılır.
 - **Mutasyon kontrolü:** Kritik korumalar geçici olarak bozulur ve ilgili testin kırmızıya döndüğü görülür. Dönmüyorsa test güçlendirilir.
+- **Çalışan sistemde kontrol:** `make scenarios`, dört görev senaryosunu Docker'daki sisteme karşı HTTP üzerinden dener.
 - **Bağımsız inceleme:** Kod, onu yazmayan bir ajan tarafından, kritik parçalarda ikinci bir modelle de incelenir.
 - **CI:** Her PR'da ruff, pytest, rustfmt, clippy ve `cargo test` çalışır.

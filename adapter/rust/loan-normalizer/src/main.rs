@@ -1,4 +1,4 @@
-//! loan-normalizer CLI (plan §6.2).
+//! loan-normalizer CLI.
 //!
 //! NEDEN a separate CLI (not PyO3): process isolation (a panic/OOM cannot kill the worker),
 //! separate RSS measurement, killable on timeout, and `cargo test` runs without Django.

@@ -1,4 +1,4 @@
-"""Profile the four masked TeamSec CSVs and emit `expected_real.json` (plan §3.1, §3.5).
+"""Profile the four masked TeamSec CSVs and emit `expected_real.json`.
 
 Usage:
     python scripts/profile_real_data.py --data-dir data/raw \
@@ -28,7 +28,7 @@ TOLERANCE = Decimal("0.01")
 CATEGORY_CAP = 1000
 LARGE_TARGET = 209_715_200  # 200 MiB
 LARGE_TARGET_DECIMAL = 200_000_000
-CLAIMED_GROUPS = 227_530  # unverified draft claim (plan §3.1) -> 199,999,921 bytes
+CLAIMED_GROUPS = 227_530  # expected number of loan groups -> 199,999,921 bytes
 Q4 = Decimal("0.0001")
 Q2 = Decimal("0.01")
 Q10 = Decimal("0.0000000001")
@@ -385,7 +385,7 @@ def plan_rules(loans: dict[str, dict], agg: dict[str, dict]) -> Counter:
 
 
 def credit_highlights(table: Table) -> dict:
-    """Per-type counts the plan quotes in §3.1 (rates, ratings, past-due)."""
+    """Per-type counts (rates, ratings, past-due)."""
     cols = table.columns
     nominal = table.exact["nominal_interest_rate"]
     kkdf = table.exact["kkdf_rate"]

@@ -1,4 +1,4 @@
-"""The job queue on top of ctl_sync_job: ask, claim, fail, retry (plan §4.3, cards K05, K17-K19).
+"""The job queue on top of ctl_sync_job: ask, claim, fail, retry.
 
 The rules, in one place:
 * A slot = (tenant_id, loan_type) has at most one QUEUED/RUNNING job (index `one_active_job`).
@@ -66,7 +66,7 @@ def request_sync(tenant_id: str, loan_type: str) -> tuple[SyncJob, bool]:
     # failed attempt on the same row. Without a second look the person's wish would be lost.
     for _ in range(3):
         newest = newest_job(tenant_id, loan_type)
-        # NEDEN next_retry_at is not looked at: a person asking now skips the backoff (K18).
+        # NEDEN next_retry_at is not looked at: a person asking now skips the backoff.
         # NEDEN MANUAL: the row may come from the schedule, and only a manual job may process a
         # rejected version again (sync.is_new).
         if not newest or newest.status != SyncStatus.FAILED or requeue(newest, MANUAL):

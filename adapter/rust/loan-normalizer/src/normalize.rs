@@ -1,11 +1,11 @@
-//! Value normalization (plan §3.3): one function per contract type.
+//! Value normalization: one function per contract type.
 //!
 //! Every parser has the plan's shape `Result<Option<Parsed<T>>, FieldError>`:
 //!   Ok(None)        -> empty cell (NULL); the caller decides whether that is V001,
 //!   Ok(Some(p))     -> a value, plus the FIX/WARNING rule its conversion triggered,
 //!   Err(FieldError) -> invalid; the rule id says why.
 //! NEDEN: "empty optional", "missing required" and "invalid" must never collapse into the
-//! same None (plan §6.2). Inputs are already trimmed; N001 is counted by the caller.
+//! same None. Inputs are already trimmed; N001 is counted by the caller.
 //! Rates live in rate.rs to keep this file short (AGENTS.md rule 8).
 
 use std::collections::HashMap;
@@ -15,7 +15,7 @@ use chrono::{Datelike, NaiveDate};
 use rust_decimal::Decimal;
 use unicode_normalization::UnicodeNormalization;
 
-/// Value written for an unknown category (plan §3.3, N009).
+/// Value written for an unknown category (N009).
 pub const UNKNOWN: &str = "UNKNOWN";
 
 #[derive(Debug, Clone, PartialEq)]

@@ -1,4 +1,4 @@
-"""WP09a: publish() replaces one slot completely or changes nothing (plan §4.4, §4.6)."""
+"""publish() replaces one slot completely or changes nothing."""
 
 import logging
 
@@ -234,7 +234,7 @@ def test_rejection_refuses_job_of_another_slot(tmp_path):
 
 
 def test_rejection_gives_up_on_a_locked_state_row(monkeypatch):
-    assert warehouse.LOCK_TIMEOUT == "5s"  # plan §4.4 step D1
+    assert warehouse.LOCK_TIMEOUT == "5s"
     monkeypatch.setattr(warehouse, "LOCK_TIMEOUT", "200ms")
     job = running_job("BANK001", "RETAIL")
     with _second_connection() as other:

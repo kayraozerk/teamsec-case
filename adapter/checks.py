@@ -1,4 +1,4 @@
-"""Cross-row and cross-file validation rules, as SQL on the staging tables (plan §3.5).
+"""Cross-row and cross-file validation rules, as SQL on the staging tables.
 
 NEDEN here and not in Rust: these rules need every key of the file at once (duplicates,
 orphans, sums per loan). Rust streams one row at a time with bounded memory; PostgreSQL
@@ -9,7 +9,7 @@ Adding a rule = one severity line in fields.toml + one Check(...) line below.
 
 NEDEN every query touches only stg_loan / stg_installment / stg_plan: they hold exactly one
 snapshot of one (tenant, loan type). A payment can therefore never be "saved" by a loan of an
-older snapshot, another tenant or the other loan type (VA-04); no filter can be forgotten.
+older snapshot, another tenant or the other loan type; no filter can be forgotten.
 """
 
 from __future__ import annotations
@@ -176,7 +176,7 @@ CHECKS = (
 )
 
 # NEDEN COUNT(*) OVER (): it is computed before LIMIT, so one query returns both the full
-# count and at most N sample rows, however many rows are broken (VA-07).
+# count and at most N sample rows, however many rows are broken.
 COUNT_AND_SAMPLES = """
 SELECT source_row, field, value, COUNT(*) OVER () AS total
 FROM ({query}) broken
@@ -199,7 +199,7 @@ def run_checks(cursor, contract: Contract) -> list[Finding]:
         if duplicate_loans and check.needs_unique_loans:
             continue
         # NEDEN severity and tolerance from fields.toml: changing a policy is a contract edit,
-        # not a code edit (VA-06). No tolerance in the contract means an exact comparison.
+        # not a code edit. No tolerance in the contract means an exact comparison.
         rule = contract.rules[check.rule_id]
         tolerance = sql.Literal(Decimal(rule.params.get("tolerance", "0")))
         # NEDEN at least 1: LIMIT 0 would also hide the count and an ERROR would go unseen.

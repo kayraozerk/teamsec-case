@@ -1,4 +1,4 @@
-"""Atomic snapshot publish (plan §4.4 step D, cards K15-K20).
+"""Atomic snapshot publish.
 
 One call replaces everything the warehouse holds for one slot = (tenant_id, loan_type).
 It all happens in ONE transaction: a reader sees the complete old snapshot until COMMIT and
@@ -52,7 +52,7 @@ class PublishResult:
 
 
 class RejectSnapshot(Exception):
-    """The snapshot has at least one ERROR. `report` survives the rollback in memory (K16)."""
+    """The snapshot has at least one ERROR. `report` survives the rollback in memory."""
 
     def __init__(self, report: list[Finding]):
         super().__init__("snapshot rejected")
@@ -60,7 +60,7 @@ class RejectSnapshot(Exception):
 
 
 class StaleSnapshot(Exception):
-    """`version` is not newer than the live version (K17)."""
+    """`version` is not newer than the live version."""
 
     def __init__(self, version: int, active_version: int, report: list[Finding]):
         super().__init__(f"version {version} is not newer than active version {active_version}")
@@ -93,7 +93,7 @@ def publish(
         # D1. NEDEN SET LOCAL: valid for this transaction only. No statement can hang forever.
         cur.execute(f"SET LOCAL lock_timeout = '{LOCK_TIMEOUT}'")
         cur.execute(f"SET LOCAL statement_timeout = '{STATEMENT_TIMEOUT}'")
-        # D2. Reserved for row level security (P1): set_config('app.tenant_id', ...).
+        # D2. Reserved for row level security, not used yet: set_config('app.tenant_id', ...).
 
         # D3 + D4. Load both files into staging; the warehouse is not touched yet.
         row_counts = {
@@ -107,7 +107,7 @@ def publish(
 
         # D6. NEDEN raise instead of return: the exception leaves the `with` block, and that is
         # what makes Django roll back. The report travels in memory; written here, it would be
-        # rolled back too (K16).
+        # rolled back too.
         if has_errors(report):
             raise RejectSnapshot(report)
 
@@ -115,7 +115,7 @@ def publish(
         profiles = compute_profiles(cur, contract, loan_type, STG_LOAN, STG_INSTALLMENT)
 
         # D8. NEDEN FOR UPDATE: a second publish of the same slot waits here until we finish.
-        # A row lock ends with the transaction, so it cannot leak like an advisory lock (K17).
+        # A row lock ends with the transaction, so it cannot leak like an advisory lock.
         state = DatasetState.objects.for_tenant(tenant_id).select_for_update()
         state = state.get(loan_type=loan_type)
 
@@ -147,7 +147,7 @@ def publish(
             slot,
         )
 
-        # D14. NEDEN same transaction: data and profile always describe the same version (K20).
+        # D14. NEDEN same transaction: data and profile always describe the same version.
         replace_profiles(cur, tenant_id, loan_type, version, profiles)
 
         # D15. Warnings of an accepted snapshot.
@@ -158,7 +158,7 @@ def publish(
         state.active_job = job
         # NEDEN the if: last_processed_version and last_result are a PAIR, "the newest version we
         # finished and how it ended". If v8 was rejected and a late v7 goes live now, the pair
-        # stays (8, REJECTED), so v8 is not downloaded again (K18); active_version says 7 is live.
+        # stays (8, REJECTED), so v8 is not downloaded again; active_version says 7 is live.
         if version >= (state.last_processed_version or 0):
             state.last_processed_version = version
             state.last_result = SyncStatus.SUCCEEDED
@@ -181,7 +181,7 @@ def publish(
 def record_rejection(
     job: SyncJob, tenant_id: str, loan_type: str, version: int, report: list[Finding]
 ) -> None:
-    """Store why a snapshot was refused. Call it AFTER publish() rolled back (K16).
+    """Store why a snapshot was refused. Call it AFTER publish() rolled back.
 
     Also used when Rust exits with 2: report = rust_findings([credit, payment]).
     """
@@ -191,10 +191,10 @@ def record_rejection(
         cur.execute(f"SET LOCAL lock_timeout = '{LOCK_TIMEOUT}'")  # as in publish()
         _save_report(job, tenant_id, loan_type, report)
         # NEDEN last_processed_version moves but active_version does not: the old data stays
-        # live and the worker does not download the same broken version every 30 s (K18).
+        # live and the worker does not download the same broken version every 30 s.
         # NEDEN the filter: a late rejection of v7 must not overwrite the result of v8.
         # NEDEN the backoff is reset as in publish(): it counts infrastructure failures in a row,
-        # and this round reached the bank, Rust and the database; only the data was bad (K19).
+        # and this round reached the bank, Rust and the database; only the data was bad.
         not_newer = Q(last_processed_version=None) | Q(last_processed_version__lte=version)
         slot = DatasetState.objects.for_tenant(tenant_id).filter(loan_type=loan_type)
         slot.filter(not_newer).update(

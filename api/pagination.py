@@ -1,4 +1,4 @@
-"""Page number pagination for the list endpoints (plan §7.3, K30).
+"""Page number pagination for the list endpoints.
 
 NEDEN not DRF's PageNumberPagination: the contract fixes the body (`count`, `page`,
 `page_size`, `next` as a relative path) and these few lines are easier to read than the

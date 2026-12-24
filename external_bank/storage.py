@@ -1,6 +1,6 @@
 """All bank filesystem logic: uploads, atomic publish, manifest, paged reads.
 
-Layout (plan §4.1):
+Layout:
     {root}/{tenant}/{loan_type}/uploads/{upload_id}/{credit,payment}.csv + meta.json
     {root}/{tenant}/{loan_type}/versions/{n}/{credit,payment}.csv + meta.json
     {root}/{tenant}/{loan_type}/manifest.json

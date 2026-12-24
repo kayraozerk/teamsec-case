@@ -1,4 +1,4 @@
-"""WP10: one job from start to end; every row of plan §4.6 has its status and error code."""
+"""One job from start to end; every outcome has its status and error code."""
 
 import logging
 import tempfile

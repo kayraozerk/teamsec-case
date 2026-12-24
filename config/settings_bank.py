@@ -26,7 +26,7 @@ USE_TZ = True
 TIME_ZONE = "Europe/Istanbul"
 
 BANK_STORAGE = Path(env("BANK_STORAGE", str(BASE_DIR / "bank_storage")))
-MAX_UPLOAD_FILE_BYTES = env_int("MAX_UPLOAD_FILE_BYTES", 268_435_456)  # 256 MiB, plan §3.7
+MAX_UPLOAD_FILE_BYTES = env_int("MAX_UPLOAD_FILE_BYTES", 268_435_456)  # 256 MiB
 MAX_UPLOAD_REQUEST_BYTES = env_int("MAX_UPLOAD_REQUEST_BYTES", 545_259_520)  # 520 MiB
 FILE_UPLOAD_HANDLERS = ["external_bank.upload_handler.LimitedTemporaryFileUploadHandler"]
 

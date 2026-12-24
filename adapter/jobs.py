@@ -1,4 +1,4 @@
-"""The single door for ctl_sync_job.status changes (plan §4.3, K19)."""
+"""The single door for ctl_sync_job.status changes."""
 
 from __future__ import annotations
 

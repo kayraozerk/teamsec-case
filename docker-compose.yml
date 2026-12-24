@@ -1,6 +1,6 @@
 name: teamsec
 
-# Five services (plan §2.1). One image for bank/web/worker/migrate.
+# Five services. One image for bank/web/worker/migrate.
 # NEDEN db host port 5433: a developer's local PostgreSQL usually owns 5432; inside the
 # compose network services still use db:5432.
 x-app: &app

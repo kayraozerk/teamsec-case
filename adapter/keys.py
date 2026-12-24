@@ -1,4 +1,4 @@
-"""API key generation and verification (plan §5.1 L1, KARARLAR K21).
+"""API key generation and verification.
 
 Key format: ``tsk_<prefix8>_<secret>``. Only ``sha256(full key)`` is stored.
 """

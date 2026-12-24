@@ -1,4 +1,4 @@
-"""The worker process (plan §4.3, cards K05 and K18): find new snapshots and run the jobs.
+"""The worker process: find new snapshots and run the jobs.
 
 The loop, once a second:
     if --interval seconds have passed: ask the bank about every slot, run a job between two slots

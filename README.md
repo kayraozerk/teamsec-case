@@ -12,6 +12,8 @@ Simüle bir bankadan RETAIL ve COMMERCIAL kredi portföylerini çeken, Rust ile 
 ├── api/                # REST API
 ├── dashboard/          # Web arayüzü
 ├── tests/              # Testler
+├── scripts/            # Demo, senaryolar, büyük dosya üretici ve ölçüm
+├── docs/               # Büyük dosya ölçümleri
 ├── README.md
 ├── Architecture.md
 └── AI_USAGE.md
@@ -110,6 +112,8 @@ curl -H "X-API-Key: $KEY" "http://localhost:8000/api/validation?loan_type=RETAIL
 ```bash
 make test-fast    # pytest + cargo test
 make test         # ek olarak gerçek veri regresyonu
+make test-slow    # 200 MiB'lık dosyayı iki kez yükler (4-6 dakika)
+make bench        # süre, bellek ve disk ölçümü
 make lint         # ruff, clippy, rustfmt
 ```
 
@@ -128,4 +132,4 @@ createuser -P -d app_owner && createdb -O app_owner teamsec
 
 ## Durum
 
-Banka, Rust normalizer, atomik yayın, otomatik sync, REST API ve web arayüzü hazır. Dört görev senaryosu banka, worker, Rust, PostgreSQL ve API zincirinin tamamı üzerinde çalışır; `make scenarios` aynı kontrolleri Docker'da çalışan sisteme karşı yapar.
+Banka, Rust normalizer, atomik yayın, otomatik sync, REST API ve web arayüzü hazır. Dört görev senaryosu banka, worker, Rust, PostgreSQL ve API zincirinin tamamı üzerinde çalışır; `make scenarios` aynı kontrolleri Docker'da çalışan sisteme karşı yapar. 200 MiB'lık dosyaların [ölçümleri](docs/performance.md) ve [bilinen sınırlar](Architecture.md#10-bilinen-sınırlar) belgelerdedir.

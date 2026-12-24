@@ -1,4 +1,4 @@
-//! End-to-end tests of the built binary on tiny synthetic CSVs (plan §10.2): exit codes,
+//! End-to-end tests of the built binary on tiny synthetic CSVs: exit codes,
 //! BOM, CRLF -> LF, header by name, structural row errors, record limit, report bounds.
 
 use std::path::{Path, PathBuf};

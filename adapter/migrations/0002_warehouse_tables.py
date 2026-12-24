@@ -1,11 +1,11 @@
-"""Warehouse tables (plan §4.5), written as plain SQL on purpose.
+"""Warehouse tables, written as plain SQL on purpose.
 
 NEDEN RunSQL instead of Django models: the composite primary keys and the composite foreign
-key (tenant_id, loan_type, loan_account_number) are the tenant-isolation backbone (plan §5.1
-L5). Here they are readable line by line. The matching `managed = False` models in
-adapter/models.py were already registered in 0001 (state only, no DDL).
+key (tenant_id, loan_type, loan_account_number) are the tenant-isolation backbone.
+Here they are readable line by line. The matching `managed = False` models in adapter/models.py
+were already registered in 0001 (state only, no DDL).
 
-NEDEN no row level security here: RLS is P1 and is added later by ONE migration
+NEDEN no row level security here: it is not used yet; ONE migration could add it
 (`ALTER TABLE ... ENABLE/FORCE ROW LEVEL SECURITY` + `CREATE POLICY`). Every table it must
 protect already has a `tenant_id` column, so nothing in this file has to change for it.
 """
@@ -26,7 +26,7 @@ CREATE TABLE dw_fact_loan (
     -- columns present in BOTH credit files ------------------------------------------------
     customer_id                    text    NOT NULL,
     customer_type                  text    NOT NULL,
-    -- NEDEN: raw loan_status_code (A/K/...) is replaced by a normalized value (plan §3.3)
+    -- NEDEN: raw loan_status_code (A/K/...) is replaced by a normalized value
     loan_status                    text    NOT NULL CHECK (loan_status IN ('ACTIVE', 'CLOSED')),
     days_past_due                  integer NOT NULL,
     final_maturity_date            date    NOT NULL,
@@ -68,7 +68,7 @@ CREATE TABLE dw_fact_loan (
     customer_district_code         text,
     customer_province_code         text,
 
-    -- which publish wrote this row (traceability, plan §4.4 step 12)
+    -- which publish wrote this row (traceability)
     batch_job_id                   uuid    NOT NULL,
     source_version                 integer NOT NULL,
 
@@ -97,7 +97,7 @@ CREATE TABLE dw_fact_installment (
     PRIMARY KEY (tenant_id, loan_type, loan_account_number, installment_number),
     -- NEDEN composite FK: an installment can only point at a loan of the SAME tenant and
     -- type. Nothing here has ON DELETE CASCADE: publish deletes installments first, then
-    -- loans (plan §4.4 steps 10-11), so a wrong order fails loudly instead of cascading.
+    -- loans, so a wrong order fails loudly instead of cascading.
     FOREIGN KEY (tenant_id, loan_type, loan_account_number)
         REFERENCES dw_fact_loan (tenant_id, loan_type, loan_account_number)
 );

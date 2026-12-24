@@ -1,4 +1,4 @@
-"""WP11: read API contract (plan §7.3-7.5, K22/K30). Rows are inserted directly, so these
+"""Read API contract. Rows are inserted directly, so these
 tests do not depend on the publish step."""
 
 import uuid

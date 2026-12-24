@@ -1,4 +1,4 @@
-"""WP09c: profiling metrics, null ratio, scoping and the metric registry (PR-01..PR-03, K32)."""
+"""Profiling metrics, null ratio, scoping and the metric registry."""
 
 import itertools
 from decimal import Decimal

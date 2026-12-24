@@ -1,15 +1,15 @@
 # =====================================================================================
-# fields.toml — the field contract (plan §3.2). ONE source of truth for Rust, pytest,
+# fields.toml — the field contract. ONE source of truth for Rust, pytest,
 # profiling and the UI: field types, units, category maps and rule severities.
 #
 # Every non-obvious choice has a `# NEDEN:` line above it with the plan rule id or the real-data count behind it.
-# Real-data counts quoted here come from tests/fixtures/expected_real.json (WP02).
+# Real-data counts quoted here come from tests/fixtures/expected_real.json.
 #
 # How to read this file (top to bottom, ~20 min):
 #   [meta]            global formats and limits
 #   [enums.*]         category maps   (keys already in NFKC + trim + Unicode-upper form)
 #   [bools.*]         yes/no maps     (same key form)
-#   [rules]           every rule id from plan §3.5 -> FIX | WARNING | ERROR
+#   [rules]           every rule id -> FIX | WARNING | ERROR
 #   [[...credit]] / [[payment]]   one block per real CSV column
 #
 # Field keys:
@@ -29,14 +29,14 @@
 [meta]
 contract_version = 1
 # NEDEN: exactly the three formats the task names; tried as strict regex first, then a
-# calendar check (plan §3.3). 2024/01/15 is not in the task, so it is rejected.
+# calendar check. 2024/01/15 is not in the task, so it is rejected.
 date_formats = ["%Y%m%d", "%d.%m.%Y", "%Y-%m-%d"]
 money_scale = 2
-# NEDEN: rates are stored as NUMERIC(14,10); 55.47/100 and 1850/10000 fit exactly (§3.3).
+# NEDEN: rates are stored as NUMERIC(14,10); 55.47/100 and 1850/10000 fit exactly.
 rate_scale = 10
 max_samples_per_rule = 10
 max_samples_total = 200
-# NEDEN: report stays small even for a 200 MiB file (plan §6.1).
+# NEDEN: report stays small even for a 200 MiB file.
 max_sample_value_chars = 200
 max_unmapped_distinct = 50
 
@@ -49,7 +49,7 @@ max_unmapped_distinct = 50
 # -------------------------------------------------------------------------------------
 
 [enums.loan_status]
-# NEDEN: on a LOAN, "K" (kapalı) means CLOSED (Codex-B §3.6). Real data: only "A" occurs.
+# NEDEN: on a LOAN, "K" (kapalı) means CLOSED. Real data: only "A" occurs.
 ACTIVE = ["A", "AÇIK", "AKTIF", "AKTİF", "ACTIVE"]
 CLOSED = ["K", "KAPALI", "KAPANDI", "CLOSED", "PAID"]
 
@@ -67,19 +67,19 @@ true = ["E", "EVET", "YES", "TRUE", "1"]
 false = ["H", "HAYIR", "NO", "FALSE", "0"]
 
 # -------------------------------------------------------------------------------------
-# Rules (plan §3.5). Value = "FIX" | "WARNING" | "ERROR", or an inline table with
-# `severity` plus parameters. Principle (§3.4): ERROR only for file/schema, type/parse,
+# Rules. Value = "FIX" | "WARNING" | "ERROR", or an inline table with
+# `severity` plus parameters. Principle: ERROR only for file/schema, type/parse,
 # sign/range, required field, referential integrity. Plausibility + arithmetic = WARNING.
 # Golden rule: a rule becomes ERROR only while the real dataset loads with zero ERRORs
 # (tests/test_contract.py::test_real_data_zero_error_rules_guard checks this).
-# SYS-* (download/manifest failures, §4.6) are infrastructure FAILED states, not data
+# SYS-* (download/manifest failures) are infrastructure FAILED states, not data
 # rules, so they are not listed here.
 # -------------------------------------------------------------------------------------
 
 [rules]
 # --- file / header / row structure (Rust; F002 at the bank/web layer) ---
 F001 = "ERROR"     # empty file or header only
-# NEDEN: 256 MiB hard cap leaves room for the required 200 MiB file (plan §3.7).
+# NEDEN: 256 MiB hard cap leaves room for the required 200 MiB file.
 F002 = { severity = "ERROR", max_bytes = 268435456 }
 F003 = "ERROR"     # invalid UTF-8
 F004 = "FIX"       # BOM stripped
@@ -105,7 +105,7 @@ V007 = "ERROR"     # installment_amount <= 0
 V008 = "ERROR"     # counters negative or fractional
 V009 = "ERROR"     # installment_number < 1
 # NEDEN: 863 real COMMERCIAL loans have total_installment_count = 0 and each still has
-# one plan row; ERROR would reject the real file (live-change #3 flips this one line).
+# one plan row; ERROR would reject the real file.
 V011 = "WARNING"
 V014 = "ERROR"     # rating negative (0 is a real value: external_rating min = 0)
 # NEDEN: PostgreSQL NUMERIC(20,2) would round 1.005 silently; we reject instead.
@@ -119,7 +119,6 @@ V019 = "WARNING"
 V020 = "ERROR"     # days_past_due negative
 
 # --- normalization (Rust). FIX = meaning-preserving format change, counted ---
-# NEDEN: N001 is named in plan §3.3 (outer whitespace trim) though not in the §3.5 table.
 N001 = "FIX"       # outer whitespace trimmed
 N002 = "FIX"       # date converted from YYYYMMDD / DD.MM.YYYY to ISO
 N003 = "ERROR"     # date invalid or unsupported format (1.1.2024, 7 digits, slashes)
@@ -134,7 +133,7 @@ N010 = "FIX"       # known yes/no alias -> true/false
 N013 = "WARNING"
 
 # --- date plausibility (Rust) ---
-# NEDEN: plausibility, not structure (§3.4). Measured 0/0, but the rule level follows the
+# NEDEN: plausibility, not structure. Measured 0/0, but the rule level follows the
 # principle, not the current count.
 D001 = "WARNING"   # loan_start_date > first_payment_date
 D002 = "WARNING"   # first_payment_date > final_maturity_date
@@ -149,13 +148,13 @@ X003 = "ERROR"
 # NEDEN: the task only requires payment -> credit; a loan without plan is reported.
 X004 = "WARNING"
 X005 = "WARNING"   # gap in installment numbers
-# NEDEN: real data 2,326 / 14,181 — arithmetic consistency, so WARNING (§3.4).
+# NEDEN: real data 2,326 / 14,181 — arithmetic consistency, so WARNING.
 X006 = "WARNING"   # plan row count != total_installment_count
 # NEDEN: real data 2,468 / 16,383; ERROR would reject the real file.
 X007 = "WARNING"   # paid + outstanding != total installments
 X008 = "WARNING"   # outstanding installments > total (real 695 / 300)
 X009 = "WARNING"   # installment_amount < principal_component (real 4,567 / 16,559)
-# NEDEN: 0.01 tolerance is a project choice (one kuruş), documented (Codex-B).
+# NEDEN: 0.01 tolerance is a project choice (one kuruş), documented.
 # Real data: 25,042 / 269,417 rows still differ by more than that.
 X010 = { severity = "WARNING", tolerance = "0.01" }
 X011 = "WARNING"   # remaining principal > original amount (real 1,555 / 1,447)
@@ -182,7 +181,7 @@ profile = "id"
 
 [[retail.credit]]
 # NEDEN: T/V/I are undocumented codes; kept as-is (text, not enum) — no guessed names,
-# no rejection (plan §3.2).
+# no rejection.
 name = "customer_type"
 type = "text"
 required = true
@@ -364,7 +363,7 @@ required = true
 profile = "categorical"
 
 [[retail.credit]]
-# NEDEN: PROVINCE_82 etc. are undocumented masked codes; kept as-is (plan §3.2).
+# NEDEN: PROVINCE_82 etc. are undocumented masked codes; kept as-is.
 name = "customer_province_code"
 type = "text"
 required = true
@@ -401,7 +400,7 @@ required = true
 profile = "id"
 
 [[commercial.credit]]
-# NEDEN: T/V undocumented -> text, kept as-is (plan §3.2).
+# NEDEN: T/V undocumented -> text, kept as-is.
 name = "customer_type"
 type = "text"
 required = true

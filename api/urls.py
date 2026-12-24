@@ -4,7 +4,7 @@ from api import read_views, sync_views, views
 
 urlpatterns = [
     path("health", views.health, name="health"),
-    # NEDEN `/?$`: with and without trailing slash, never a 301 redirect (plan §7).
+    # NEDEN `/?$`: with and without trailing slash, never a 301 redirect.
     re_path(r"^data/?$", read_views.DataView.as_view(), name="data"),
     re_path(r"^profiling/?$", read_views.ProfilingView.as_view(), name="profiling"),
     re_path(r"^jobs/?$", read_views.JobsView.as_view(), name="jobs"),

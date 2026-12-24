@@ -1,6 +1,6 @@
 //! Value-level tests: the shared hand-written vectors (adapter/contracts/
-//! normalization_cases.csv, convention in adapter/contracts/README.md) plus the named
-//! cases of plan §10.2. The same CSV is run through the real binary by
+//! normalization_cases.csv, convention in adapter/contracts/README.md) plus named
+//! cases. The same CSV is run through the real binary by
 //! tests/test_rust_vectors.py.
 
 use std::path::Path;

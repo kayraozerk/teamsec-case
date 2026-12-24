@@ -1,4 +1,4 @@
-"""The four test scenarios from the TeamSec task text (plan §10.1, SC-1..SC-4).
+"""The four test scenarios from the TeamSec task text.
 
 RULE (AGENTS.md): the assertions mirror the task text. Fix the code, never the assertions.
 
@@ -119,7 +119,7 @@ def test_scenario_4_invalid_keeps_old(harness):
     assert job["active_version"] == v1
     assert job["previous_data_preserved"] is True
     # NEDEN yalnız N003: the Rust ERROR stops the pipeline before the SQL cross-file
-    # checks (plan §4.4 step C), so X003 is not guaranteed here; it has its own test.
+    # checks, so X003 is not guaranteed here; it has its own test.
     rule_ids = {rule["rule_id"] for rule in job["validation"]["rules"]}
     assert "N003" in rule_ids
 

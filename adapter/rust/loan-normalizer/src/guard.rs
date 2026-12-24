@@ -1,4 +1,4 @@
-//! Byte-level pre-scanner in front of the csv reader (plan §3.7, F008/F011/F013).
+//! Byte-level pre-scanner in front of the csv reader (F008/F011/F013).
 //!
 //! It follows CSV quoting itself, so it knows where each RECORD ends (a newline inside a
 //! quoted field does not end it) and can stop reading:

@@ -1,4 +1,4 @@
-"""Tenant isolation helpers (plan §5.1 L2-L4, KARARLAR K22/K23). Read every `NEDEN`."""
+"""Tenant isolation helpers. Read every `NEDEN`."""
 
 from django.db import models
 

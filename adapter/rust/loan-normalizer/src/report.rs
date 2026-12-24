@@ -1,8 +1,8 @@
-//! Rule counters and bounded samples -> report JSON (plan §6.1).
+//! Rule counters and bounded samples -> report JSON.
 //!
 //! Memory stays bounded whatever the file size: counters are one integer per rule id,
 //! samples are capped per rule and in total, unmapped values are capped per field.
-//! NEDEN: no structure here grows with the number of rows (plan §3.7).
+//! NEDEN: no structure here grows with the number of rows.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;

@@ -1,4 +1,4 @@
-"""WP05 acceptance: the Rust normalizer on the 4 real CSVs (plan §12 WP05).
+"""The Rust normalizer on the 4 real CSVs.
 
 Exit 0, zero ERRORs, row counts and every in-row WARNING count equal to
 tests/fixtures/expected_real.json. The work is done by scripts/check_rust_real.py so the same

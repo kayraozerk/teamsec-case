@@ -1,4 +1,4 @@
-"""WP10: nobody waits too long, and there is only one worker (virtual clock where time matters)."""
+"""Nobody waits too long, and there is only one worker (virtual clock where time matters)."""
 
 import os
 import subprocess

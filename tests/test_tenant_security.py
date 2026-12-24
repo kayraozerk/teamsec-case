@@ -1,4 +1,4 @@
-"""WP08b: no way from one bank to another through the real endpoints.
+"""No way from one bank to another through the real endpoints.
 
 test_auth.py checks the rules on probe views and test_api.py on rows inserted by hand. Here three
 banks are loaded through the whole chain. NEDEN the hardest case: all three send the SAME loan

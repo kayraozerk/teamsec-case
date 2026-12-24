@@ -1,4 +1,4 @@
-//! fields.toml -> typed contract (plan §3.2, §6.2).
+//! fields.toml -> typed contract.
 //!
 //! The Rust side accepts exactly the TOML that `adapter/contract.py` accepts and repeats its
 //! consistency checks. NEDEN: a typo in fields.toml must stop the run with exit 3 before a
@@ -26,7 +26,7 @@ pub const RUST_RULES: &[&str] = &[
     "X010", "X011", "X015",
 ];
 
-/// The three date formats plan §3.3 allows. NEDEN: `parse_date` has one match arm per
+/// The three date formats the task allows. NEDEN: `parse_date` has one match arm per
 /// format, so an unknown format string in the TOML would silently never match; reject it.
 pub const KNOWN_DATE_FORMATS: &[&str] = &["%Y%m%d", "%d.%m.%Y", "%Y-%m-%d"];
 
@@ -177,8 +177,8 @@ impl FieldDef {
     }
 }
 
-/// NEDEN type defaults: "money negative = V005" and "rate negative = V018" are type rules
-/// (plan §3.5); a money/rate field without an explicit `min` must still reject negatives.
+/// NEDEN type defaults: "money negative = V005" and "rate negative = V018" are type rules;
+/// a money/rate field without an explicit `min` must still reject negatives.
 fn default_min(ty: FieldType) -> Option<Bound> {
     match ty {
         FieldType::Money => Some((Decimal::ZERO, "V005")),
@@ -257,7 +257,7 @@ impl Contract {
         let payment = contract.field_list("payment", raw.payment)?;
         let retail = contract.field_list("retail.credit", raw.retail.credit)?;
         let commercial = contract.field_list("commercial.credit", raw.commercial.credit)?;
-        // NEDEN: both loan types send the same payment-plan header (plan §3.1).
+        // NEDEN: both loan types send the same payment-plan header.
         let key = |t: &str, k: &str| (t.to_string(), k.to_string());
         contract.fields.insert(key("RETAIL", "credit"), retail);
         contract
@@ -416,7 +416,7 @@ pub fn apply_extra_aliases(contract: &Contract, fields: &mut [FieldDef], json: &
         };
         for (alias, code) in aliases {
             // NEDEN: an alias may only point at an existing canonical code; an LLM that
-            // invents a new code must not get it into the warehouse (plan §9).
+            // invents a new code must not get it into the warehouse.
             if !map.values().any(|c| *c == code) {
                 bail!("--extra-aliases: {code:?} is not a canonical code of {field_name:?}");
             }

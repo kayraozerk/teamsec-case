@@ -97,7 +97,7 @@ pub fn parse_cell<'a>(def: &'a FieldDef, raw: &'a str, ctx: &Ctx<'a>) -> Cell<'a
     let c = ctx.contract;
     let parsed: Outcome<Value<'a>> = match def.ty {
         FieldType::Id => map(normalize::parse_id(s, ctx.id_max_len), Value::Text),
-        // NEDEN: text is only trimmed (plan §3.3 "Metin"); undocumented codes stay as-is.
+        // NEDEN: text is only trimmed; undocumented codes stay as-is.
         FieldType::Text if s.is_empty() => Ok(None),
         // NEDEN V004: PostgreSQL text cannot hold a NUL byte; COPY would fail the job.
         FieldType::Text if s.contains('\0') => Err(FieldError::new("V004")),

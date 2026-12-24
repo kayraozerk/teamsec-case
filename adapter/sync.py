@@ -1,4 +1,4 @@
-"""One sync job from start to end (plan §4.4 steps A-C and E, §4.6; cards K15-K19).
+"""One sync job from start to end.
 
     manifest -> download both files -> loan-normalizer on both -> publish()
 
@@ -96,7 +96,7 @@ def _process(job: SyncJob, bank: BankClient, folder: Path, timings: dict[str, in
                 content_sha256={kind: manifest.files[kind].sha256 for kind in KINDS},
             )
         except RejectSnapshot as rejected:
-            # publish() has rolled back; only now can the report be stored (K16).
+            # publish() has rolled back; only now can the report be stored.
             record_rejection(job, tenant_id, loan_type, version, rejected.report)
         except StaleSnapshot:
             finish_unchanged(job, "STALE")
@@ -127,7 +127,7 @@ def is_new(version: int, tenant_id: str, loan_type: str, trigger: str) -> bool:
     if trigger == SCHEDULED:
         # NEDEN only SCHEDULED: a rejected version is "processed", so the worker does not load
         # the same broken file every 30 s. A person may try it again, e.g. after the contract
-        # got a new alias (K18).
+        # got a new alias.
         done = max(done, state.last_processed_version or 0)
     return version > done
 

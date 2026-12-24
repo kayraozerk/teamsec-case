@@ -25,7 +25,7 @@ class Command(BaseCommand):
         if not Tenant.objects.filter(pk=tenant).exists():
             raise CommandError(f"Unknown tenant {tenant!r}")
         with transaction.atomic(), connection.cursor() as cur:
-            # NEDEN FOR UPDATE: publish locks the same dataset_state row (plan §4.4 step 8), so
+            # NEDEN FOR UPDATE: publish locks the same dataset_state row, so
             # a concurrent publish cannot commit while we read the facts; profile and
             # version always describe the same snapshot.
             state = (

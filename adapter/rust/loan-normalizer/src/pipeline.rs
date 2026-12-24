@@ -1,4 +1,4 @@
-//! The streaming loop (plan §6.1, §3.7).
+//! The streaming loop.
 //!
 //! One record at a time: read -> structural F-rules -> parse every mapped cell -> in-row
 //! rules -> write the normalized record (only if it has no ERROR). Memory = one record +

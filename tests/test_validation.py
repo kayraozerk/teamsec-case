@@ -1,4 +1,4 @@
-"""WP09a: cross-row and cross-file rules on staging (plan §3.5 X-rules, VA-04, VA-05, VA-07)."""
+"""Cross-row and cross-file rules on staging."""
 
 import dataclasses
 

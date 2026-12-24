@@ -1,4 +1,4 @@
-"""Contract parity: the shared vectors through the REAL binary (plan §6.4, P0).
+"""Contract parity: the shared vectors through the REAL binary.
 
 `cargo test` checks the vectors at function level; this file checks the same vectors end to
 end: a one-row CSV per vector is written, loan-normalizer runs on it, and the output column
@@ -185,7 +185,7 @@ def test_exit_codes(tmp_path):
     assert code == 3
 
 
-# ---- WP09b: adapter.normalizer wrapper (plan §4.6 rows 5, 8, 9) -------------------------
+# ---- adapter.normalizer wrapper -------------------------
 def test_missing_binary_fails_loudly(tmp_path, settings):
     from adapter.normalizer import MissingBinary, check_binary, run_normalizer
 

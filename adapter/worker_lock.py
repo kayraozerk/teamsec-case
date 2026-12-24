@@ -5,7 +5,7 @@ is only right if no other worker is alive, also not a `sync_worker --once` in a 
 
 NEDEN a session advisory lock: PostgreSQL drops it the moment the session ends, even after
 kill -9, so there is no lock file to clean up. publish() does not rely on it; it has its own row
-lock and version check (K17).
+lock and version check.
 """
 
 from __future__ import annotations

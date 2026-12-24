@@ -11,7 +11,7 @@ from config.env import env, env_bool, env_int, load_dotenv, parse_bank_keys, sec
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
-# NEDEN required: plan §5.1 L9 — the app must refuse to start without a secret key
+# NEDEN required: the app must refuse to start without a secret key
 # instead of silently using an insecure default.
 DEBUG = env_bool("DEBUG", False)
 SECRET_KEY = secret_key(DEBUG)
@@ -47,7 +47,7 @@ ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 
 # NEDEN APPEND_SLASH=False: the task fixes the paths (`POST /api/sync`); a 301 redirect to
-# `/api/sync/` would drop the POST body for many clients (plan §7).
+# `/api/sync/` would drop the POST body for many clients.
 APPEND_SLASH = False
 
 TEMPLATES = [
@@ -71,7 +71,7 @@ DATABASES = {
         "HOST": env("POSTGRES_HOST", "localhost"),
         "PORT": env("POSTGRES_PORT", "5432"),
         "NAME": env("POSTGRES_DB", "teamsec"),
-        # NEDEN two identities (plan §5.1 L6): `POSTGRES_USER` (app_owner) owns the tables and
+        # NEDEN two identities: `POSTGRES_USER` (app_owner) owns the tables and
         # runs migrations. web/worker set APP_DB_USER/APP_DB_PASSWORD (app_rw: no superuser,
         # no table ownership). Unset (local dev, CI, migrate container) = the owner is used.
         "USER": env("APP_DB_USER") or env("POSTGRES_USER", "app_owner"),
@@ -116,7 +116,7 @@ REST_FRAMEWORK = {
 
 # --- Adapter-specific settings -------------------------------------------------------
 BANK_BASE_URL = env("BANK_BASE_URL", "http://localhost:8001")
-# NEDEN: the adapter holds the per-tenant bank credential (K25): it, not the caller, presents
+# NEDEN: the adapter holds the per-tenant bank credential: it, not the caller, presents
 # X-Bank-Key to the bank. Same BANK_KEYS env format as the bank process; never logged.
 BANK_KEYS = parse_bank_keys(env("BANK_KEYS", ""))
 POLL_INTERVAL = env_int("POLL_INTERVAL", 30)
