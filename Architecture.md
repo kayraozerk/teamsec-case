@@ -118,5 +118,6 @@ Yükleme, indirme, Rust ve `COPY` katmanları akış hâlinde çalışır; dosya
 - Oturum çerezi `Secure` işaretli değildir, çünkü yerel kurulum HTTP kullanır. HTTPS arkasında `SESSION_COOKIE_SECURE` ve `CSRF_COOKIE_SECURE` açılmalıdır.
 - Tenant ayrımı uygulama katmanında ve anahtarlardadır; PostgreSQL satır düzeyi güvenliği (RLS) kullanılmaz. Eklemek için bütün tablolarda `tenant_id` hazırdır.
 - LLM, listedeki yanlış bir kodu seçebilir. Bunu yakalayan otomatik bir kontrol yoktur; eşleme `N014` uyarısı ve kayıt tablosuyla görünür kılınır, insan onayı istenmez.
+- Bir iş LLM'e yaklaşık 60 saniyeden uzun süre soru sormaz; bu sürede diğer bankaların işleri bekler. Süre sorular arasında denetlenir, cevabını bayt bayt gönderen bir servis bunu uzatabilir.
 - Yalnız CR ile satır sonlandıran dosyalar reddedilir.
 - Eski sürümler ambarda tutulmaz; banka son üç sürümü saklar.

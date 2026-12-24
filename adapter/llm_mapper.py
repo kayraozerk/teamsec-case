@@ -46,7 +46,7 @@ class LlmUnavailable(Exception):
 
 def extra_aliases(job: SyncJob, loan_type: str, reports: list[dict]) -> dict[str, dict]:
     """{kind: {field: {value: code}}} for the unknown values of both reports, as far as known."""
-    # NEDEN: with any other ERROR the file is rejected anyway, so there is no reason to send values.
+    # NEDEN: with another ERROR from Rust the snapshot is rejected anyway, so nothing needs to be sent.
     errors = {rule for r in reports for rule in r["counts"] if r["severities"][rule] == "ERROR"}
     if errors != {"N009"}:
         return {}
@@ -178,7 +178,7 @@ def _checked(text: str, codes: list[str]) -> str | None:
 
 def _client() -> anthropic.Anthropic:
     # NEDEN no retries: before a retry the SDK sleeps as long as the service asks for
-    # ("Retry-After"), which can be an hour. The next sync asks again.
+    # ("Retry-After"), which can be an hour. A sync started by hand asks again.
     return anthropic.Anthropic(
         api_key=settings.ANTHROPIC_API_KEY, timeout=TIMEOUT_SECONDS, max_retries=0
     )

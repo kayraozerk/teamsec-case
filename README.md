@@ -123,7 +123,7 @@ ANTHROPIC_API_KEY=...
 
 - 40 karakterden veya dört kelimeden uzun metinler ve art arda dört rakam içeren değerler (kimlik, tarih),
 - 20'den fazla yeni bilinmeyen değeri olan sütunlar,
-- başka bir hata yüzünden zaten reddedilecek dosyaların değerleri.
+- Rust denetiminde başka bir kuraldan da hata almış sürümlerin değerleri.
 
 Bu denetim yazıma bakar, anlama bakamaz: sütunlar kaymışsa ve dosyada en çok 20 farklı ad varsa, `AYŞE YILMAZ` gibi bir değer kategori sanılıp gönderilebilir.
 
