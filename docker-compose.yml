@@ -5,7 +5,7 @@ name: teamsec
 # compose network services still use db:5432.
 x-app: &app
   build: .
-  image: teamsec-adapter:dev
+  image: ${COMPOSE_PROJECT_NAME:-teamsec}-adapter:dev
   env_file: .env
   environment: &app-env
     POSTGRES_HOST: db
@@ -46,9 +46,12 @@ services:
     environment:
       <<: *app-env
       DJANGO_SETTINGS_MODULE: config.settings_bank
+      # NEDEN empty: .env also holds database passwords; the bank has no database.
+      APP_RW_PASSWORD: ""
+      POSTGRES_PASSWORD: ""
     command: ["gunicorn", "config.wsgi_bank", "--bind", "0.0.0.0:8001", "--timeout", "300"]
     ports:
-      - "127.0.0.1:8001:8001"
+      - "127.0.0.1:${BANK_PORT:-8001}:8001"
     volumes:
       - bank_data:/data/bank
     healthcheck:
@@ -61,13 +64,15 @@ services:
     <<: *app
     environment:
       <<: *app-env
+      # NEDEN empty: .env also holds the owner's password; this service must not have it.
+      POSTGRES_PASSWORD: ""
       APP_DB_USER: app_rw
       APP_DB_PASSWORD: ${APP_RW_PASSWORD:?set APP_RW_PASSWORD in .env}
     # NEDEN threads: with gunicorn's default (one request at a time) nobody could open a page while
     # somebody uploads two 256 MiB files.
     command: ["gunicorn", "config.wsgi", "--bind", "0.0.0.0:8000", "--timeout", "300", "--threads", "4"]
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${WEB_PORT:-8000}:8000"
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -83,6 +88,7 @@ services:
     <<: *app
     environment:
       <<: *app-env
+      POSTGRES_PASSWORD: ""
       APP_DB_USER: app_rw
       APP_DB_PASSWORD: ${APP_RW_PASSWORD:?set APP_RW_PASSWORD in .env}
     command: ["python", "manage.py", "sync_worker", "--interval", "30"]

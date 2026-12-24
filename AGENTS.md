@@ -51,9 +51,9 @@ warehouse data per `(tenant_id, loan_type)`.
 ## Commands
 
 ```bash
-cp .env.example .env      # once; change secrets
+make env                  # once; creates .env with random secrets
 make data-link            # link the masked CSVs into data/raw/ (never committed)
-make test-fast            # pytest (offline) + cargo test, < 30 s
+make test-fast            # pytest (offline) + cargo test, 1-2 min
 make lint                 # ruff + clippy + rustfmt
 make up                   # docker compose: db, migrate, bank, web, worker
 ```
