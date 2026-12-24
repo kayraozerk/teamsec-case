@@ -101,3 +101,11 @@ id,,LOANX,,V002
 id,,LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL,,V002
 text,,PROVINCE_82,PROVINCE_82,
 text,, REGION_1 ,REGION_1,N001
+enum,installment_status,Unpaid,OPEN,N008
+enum,installment_status,Open,OPEN,N008
+enum,loan_status,Kapandı,CLOSED,N008
+enum,loan_status,Active,ACTIVE,N008
+bool,yes_no,Yes,true,N010
+bool,yes_no,No,false,N010
+bool,yes_no,False,false,N010
+bool,yes_no,0,false,N010

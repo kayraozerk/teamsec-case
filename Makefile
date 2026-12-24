@@ -9,7 +9,7 @@ COMPOSE := docker compose
 UV := uv run
 CARGO_ENV := source $$HOME/.cargo/env 2>/dev/null || true;
 
-.PHONY: help up down logs data-link test-fast test test-slow lint fmt rust-build clean env db-local
+.PHONY: help up down logs data-link test-fast test test-slow bench lint fmt rust-build clean env db-local
 
 help:
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-12s %s\n", $$1, $$2}'
@@ -48,6 +48,9 @@ test: test-fast ## test-fast + real-data regression (skipped if data/raw is empt
 
 test-slow: rust-build ## 200 MiB performance tests
 	$(UV) pytest -m "slow or perf" -q
+
+bench: rust-build ## Time, memory and disk use at 20, 100 and 200 MiB (docs/performance.md)
+	$(UV) python -m scripts.bench --work-dir data/generated/bench --json data/generated/bench.json
 
 lint: ## ruff + clippy + rustfmt
 	$(UV) ruff check .
