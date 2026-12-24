@@ -46,7 +46,7 @@ class LlmUnavailable(Exception):
 
 def extra_aliases(job: SyncJob, loan_type: str, reports: list[dict]) -> dict[str, dict]:
     """{kind: {field: {value: code}}} for the unknown values of both reports, as far as known."""
-    # NEDEN: with another ERROR from Rust the snapshot is rejected anyway, so nothing needs to be sent.
+    # NEDEN: with another ERROR from Rust the snapshot is rejected anyway: send nothing.
     errors = {rule for r in reports for rule in r["counts"] if r["severities"][rule] == "ERROR"}
     if errors != {"N009"}:
         return {}
