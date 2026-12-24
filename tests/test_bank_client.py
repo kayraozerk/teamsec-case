@@ -1,4 +1,4 @@
-"""WP09b bank client: real HTTP against the in-repo simulated bank + fault injection."""
+"""Bank client: real HTTP against the in-repo simulated bank + fault injection."""
 
 import hashlib
 import io

@@ -1,4 +1,4 @@
-"""Query parameter whitelist (plan §7.3): anything not listed here is a 400."""
+"""Query parameter whitelist: anything not listed here is a 400."""
 
 from adapter.tenancy import InvalidRequest
 

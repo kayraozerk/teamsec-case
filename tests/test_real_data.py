@@ -1,4 +1,4 @@
-"""Guard (VA-08, AGENTS.md rule 4): the 4 real CSVs go live with zero ERRORs.
+"""Guard (AGENTS.md rule 4): the 4 real CSVs go live with zero ERRORs.
 
 Rust output of the real files -> publish(). Every expected number comes from
 tests/fixtures/expected_real.json, which an independent pure-Python script measured.

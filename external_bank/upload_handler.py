@@ -7,7 +7,7 @@ fill the disk. Counting happens in receive_data_chunk, i.e. before more bytes ar
 from django.conf import settings
 from django.core.files.uploadhandler import TemporaryFileUploadHandler
 
-DEFAULT_MAX_FILE_BYTES = 268_435_456  # 256 MiB, plan §3.7
+DEFAULT_MAX_FILE_BYTES = 268_435_456  # 256 MiB
 DEFAULT_MAX_REQUEST_BYTES = 545_259_520  # 520 MiB
 
 

@@ -1,8 +1,8 @@
-//! In-row rules across fields of ONE record (plan §3.5, "Yer = Rust"):
+//! In-row rules across fields of ONE record:
 //! credit  V011, X007, X008, X011, D001, D002
 //! payment X009, X010, X015, D005, D006
 //! Cross-row / cross-file rules (X001-X006, X012-X014, X016) are SQL on staging, because
-//! they need every key of the file; holding them here would break bounded memory (§3.7).
+//! they need every key of the file; holding them here would break bounded memory.
 //!
 //! A rule only runs when every operand parsed; a missing operand already has its own
 //! V/N error. Severities are looked up by the caller (report.rs), never decided here.

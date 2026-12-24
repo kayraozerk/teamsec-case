@@ -1,4 +1,4 @@
-"""WP14: a 200 MiB payment file goes through the whole chain without being held in memory.
+"""A 200 MiB payment file goes through the whole chain without being held in memory.
 
 Slow (about five minutes, 4 GB of disk), so only `make test-slow` runs it.
 """

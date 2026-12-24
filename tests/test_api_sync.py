@@ -1,4 +1,4 @@
-"""WP10: POST /api/sync and GET /api/sync/{job_id} (plan §7.1, §7.2)."""
+"""POST /api/sync and GET /api/sync/{job_id}."""
 
 import threading
 import uuid

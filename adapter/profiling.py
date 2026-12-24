@@ -1,4 +1,4 @@
-"""Field profiling: a METRIC REGISTRY plus SQL generation (plan §1.9 PR-01..05, §7.4, K32).
+"""Field profiling: a METRIC REGISTRY plus SQL generation.
 
 NEDEN a registry: a profile is "which metrics for which kind". Adding one (median, a
 histogram, ...) is ONE new `Metric(...)` line in REGISTRY; the SQL builder, the result rows
@@ -7,7 +7,7 @@ persisted; any other metric is still computed and returned by compute_profiles()
 
 NEDEN SQL, not pandas: exact NUMERIC results, flat memory on 200 MiB snapshots. Column
 names come only from the contract whitelist via sql.Identifier; table names arrive as
-sql.Identifier too, so this runs on publish's TEMP staging tables (PR-05) and dw_fact_*.
+sql.Identifier too, so this runs on publish's TEMP staging tables and dw_fact_*.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ class Metric:
 
 
 # NEDEN 100.0 first: Postgres integer division would turn 1 - COUNT(c)/COUNT(*) into 0 or 1.
-# NULLIF avoids division by zero on an empty table (K32).
+# NULLIF avoids division by zero on an empty table.
 NULL_PCT = "ROUND(100.0 * (COUNT(*) - COUNT({c})) / NULLIF(COUNT(*), 0), 4)"
 COMMON = (
     Metric(("row_count",), "COUNT(*)"),
@@ -46,7 +46,7 @@ MODE = Metric(
     "GROUP BY v ORDER BY 2 DESC, 1 ASC LIMIT 1",
     per_column=True,
 )
-# NEDEN STDDEV_POP over numeric: the snapshot is the whole population, not a sample (K32);
+# NEDEN STDDEV_POP over numeric: the snapshot is the whole population, not a sample;
 # the ::numeric cast keeps integer columns exact instead of double precision.
 MIN, MAX = Metric(("min",), "MIN({c})::text"), Metric(("max",), "MAX({c})::text")
 STDDEV = Metric(("stddev_pop",), "STDDEV_POP({c}::numeric)")
@@ -70,7 +70,7 @@ STORED = {
     "most_frequent_count": "most_frequent_count",
 }
 TEXT_TYPES = ("id", "text", "enum")
-# NEDEN scale by contract type: money 2 (K32 examples), rates 10 (NUMERIC(14,10)), else 4.
+# NEDEN scale by contract type: money 2, rates 10 (NUMERIC(14,10)), else 4.
 SCALES = {"money": 2, "rate": 10}
 
 
@@ -85,7 +85,7 @@ class ProfileRow:
 def _value_expr(f) -> sql.Composable:
     col = sql.Identifier(f.column)
     # NEDEN NULLIF(col, ''): typed columns cannot hold '', but a text column may; an empty
-    # string is "missing" (K32). 0 and false stay values: only NULL / '' count as missing.
+    # string is "missing". 0 and false stay values: only NULL / '' count as missing.
     return sql.SQL("NULLIF({}, '')").format(col) if f.type in TEXT_TYPES else col
 
 
@@ -127,7 +127,7 @@ def compute_profiles(
 ) -> list[ProfileRow]:
     """Pure computation. `scope=(tenant_id, loan_type)` filters dw_fact_* tables; staging
     tables hold one slot, so no scope. Credit and payment never join (long plans would
-    outweigh the others, K32)."""
+    outweigh the others)."""
     tables = {"credit": credit_table, "payment": payment_table}
     return [
         row
@@ -140,7 +140,7 @@ def compute_profiles(
 
 def replace_profiles(cursor, tenant_id, loan_type, snapshot_version, rows) -> None:
     """DELETE + INSERT for one (tenant, loan_type). The caller owns the transaction, so the
-    profile changes in the same commit as the data (PR-05, plan §4.4 step 14)."""
+    profile changes in the same commit as the data."""
     cursor.execute(
         "DELETE FROM dw_field_profile WHERE tenant_id = %s AND loan_type = %s",
         [tenant_id, loan_type],
@@ -179,7 +179,7 @@ def _present(kind: str, ftype: str, name: str, value):
 
 
 def read_profiles(tenant_id, loan_type, contract: Contract | None = None) -> dict:
-    """Build the §7.4 JSON from the precomputed table (API-03). Decimals are strings."""
+    """Build the /api/profiling JSON from the precomputed table. Decimals are strings."""
     contract, columns = contract or load_contract(), list(STORED.values())
     with connection.cursor() as cur:
         cur.execute(

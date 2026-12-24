@@ -29,7 +29,7 @@ DEFAULT_BIN = (
 )
 FILES = {"credit": "{t}_credit_masked.csv", "payment": "{t}_payment_plan_masked.csv"}
 
-# In-row rules that the Rust binary counts, per file kind (plan §3.5 "Yer = Rust").
+# In-row rules that the Rust binary counts, per file kind.
 RULES = {
     "credit": ("X007", "X008", "X011", "V011", "D001", "D002"),
     "payment": ("X009", "X010", "X015", "D005", "D006"),

@@ -65,12 +65,24 @@ Banka ayrı bir süreçtir ve veritabanına erişmez; adaptör ona yalnız HTTP 
 1. Tenant yalnız kimlikten (API anahtarı veya oturum) alınır; istekteki `tenant_id` yalnız karşılaştırılır.
 2. Tenant tablolarına filtresiz ORM sorgusu hata fırlatır (`TenantScopedManager`).
 3. Veri ambarı tablolarında birincil ve yabancı anahtarlar `tenant_id` içerir.
-4. Uygulama, tablo sahibi olmayan sınırlı bir rolle (`app_rw`) bağlanır.
+4. Uygulama, tablo sahibi olmayan sınırlı bir rolle (`app_rw`) bağlanır; tablo oluşturamaz veya silemez. Docker'da `web`, `worker` ve `bank` tablo sahibinin parolasını almaz.
 5. Banka tarafında da tenant başına ayrı anahtar vardır.
 
 ## 7. Doğrulama ve normalizasyon
 
 Alan türleri, oran birimleri, kategori sözlükleri ve kural seviyeleri tek dosyadadır: `adapter/contracts/fields.toml`.
+
+Oranın birimi sütuna göre bellidir; değerin büyüklüğünden tahmin edilmez:
+
+| Gelen değer | Yüzde sütunu (faiz, KKDF, BSMV) | Kesir sütunu (temerrüt olasılığı) |
+|---|---|---|
+| `18.5%` veya `1850 bps` | 0.185 | 0.185 |
+| `18.5` | 0.185 | reddedilir (1'den büyük olasılık) |
+| `0.185` | 0.00185 ve uyarı | 0.185 |
+
+Verilen dosyalarda yüzde sütunlarında 0 ile 1 arasında değer yoktur. `0.9`, %0,9 da olabilir %90 da; bu yüzden değer sütunun birimiyle okunur ve `N013` uyarısıyla işaretlenir.
+
+Kural seviyeleri:
 
 - **FIX:** Yalnız yazım değişir, sayılır.
 - **WARNING:** Veri kabul edilir, raporlanır.
@@ -81,6 +93,8 @@ Verilen örnek dosyalarda aritmetik tutarsızlıklar yaygın olduğu için bunla
 ## 8. Büyük dosyalar
 
 Yükleme, indirme, Rust ve `COPY` katmanları akış hâlinde çalışır; dosya belleğe bütün olarak alınmaz. Dosya sınırı 256 MiB'dir.
+
+200 MiB'lık ödeme dosyası (2,36 milyon taksit) bir Apple M2'de boş ambara 108 saniyede, eski sürümün yerine 130 saniyede yüklendi. Dosya 20 MiB'dan 200 MiB'a çıkarken worker belleği 71'den 73 MiB'a çıktı. Ölçüm koşulları ve ayrıntılar: [docs/performance.md](docs/performance.md).
 
 ## 9. Teknik kararlar
 
@@ -96,7 +110,9 @@ Yükleme, indirme, Rust ve `COPY` katmanları akış hâlinde çalışır; dosya
 ## 10. Bilinen sınırlar
 
 - Veritabanı başına tek worker çalışır; ikincisi kilidi alamaz ve hata koduyla kapanır. İşler sırayla yapıldığı için çok yavaş inen bir dosya diğer bankaları geciktirir. İndirme süresi sınırlıdır (200 MiB için yaklaşık 28 dakika).
+- Büyük bir yayın sürerken diğer bankaların işleri bekler: 200 MiB için yaklaşık iki dakika.
 - Cevabın HTTP başlıklarını bayt bayt gönderen bozuk bir banka süre sınırına takılmaz ve worker'ı bekletir. Veri etkilenmez.
 - Oturum çerezi `Secure` işaretli değildir, çünkü yerel kurulum HTTP kullanır. HTTPS arkasında `SESSION_COOKIE_SECURE` ve `CSRF_COOKIE_SECURE` açılmalıdır.
+- Tenant ayrımı uygulama katmanında ve anahtarlardadır; PostgreSQL satır düzeyi güvenliği (RLS) kullanılmaz. Eklemek için bütün tablolarda `tenant_id` hazırdır.
 - Yalnız CR ile satır sonlandıran dosyalar reddedilir.
 - Eski sürümler ambarda tutulmaz; banka son üç sürümü saklar.

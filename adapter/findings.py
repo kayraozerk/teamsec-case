@@ -1,4 +1,4 @@
-"""Validation findings: the common shape of what Rust and the SQL checks report (plan §3.5).
+"""Validation findings: the common shape of what Rust and the SQL checks report.
 
 NEDEN one shape: the validation screen shows one list; it must not matter whether a rule was
 checked by loan-normalizer (single row) or by PostgreSQL (several rows).
@@ -40,7 +40,7 @@ def has_errors(findings: list[Finding]) -> bool:
 
 
 def limit_samples(findings: list[Finding], contract: Contract) -> list[Finding]:
-    """Keep the report small (VA-07): samples are cut, `count` always stays the full number."""
+    """Keep the report small: samples are cut, `count` always stays the full number."""
     per_rule = contract.meta["max_samples_per_rule"]
     total = contract.meta["max_samples_total"]
     used: Counter[str] = Counter()  # samples kept so far, per rule id

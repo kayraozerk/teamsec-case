@@ -8,7 +8,7 @@ Two groups, deliberately different:
   `RunSQL` migration (0002) so the composite PK/FK is visible line by line. The models
   below only describe the columns so the API can *read* them through the ORM.
 
-NEDEN `objects = TenantScopedManager()` on every tenant-owned model (plan §5.1 L3): `objects`
+NEDEN `objects = TenantScopedManager()` on every tenant-owned model: `objects`
 raises unless you say `.for_tenant(t)`; `unscoped` is the explicit escape hatch for the worker
 and tests. `objects` is declared first so it is also Django's default manager.
 """
@@ -44,7 +44,7 @@ class ApiKey(models.Model):
 
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="api_keys")
     # NEDEN prefix: lets the auth code find ONE candidate row by index, then compare hashes
-    # in constant time (plan §5.1 L1). It is not secret.
+    # in constant time. It is not secret.
     prefix = models.CharField(max_length=8, unique=True)
     key_hash = models.CharField(max_length=64)
     name = models.CharField(max_length=100)
@@ -67,7 +67,7 @@ class ApiKey(models.Model):
 
 
 class UserTenant(models.Model):
-    # NEDEN OneToOne: one tenant per dashboard user (plan §5.1 L1), so the session user
+    # NEDEN OneToOne: one tenant per dashboard user, so the session user
     # alone determines the tenant.
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="tenant_link"
@@ -102,7 +102,7 @@ class SyncJob(models.Model):
     trigger = models.TextField()
     status = models.TextField(default=SyncStatus.QUEUED)
     # NEDEN status and stage are separate columns: status is the *result*, stage is *where*
-    # a RUNNING job currently is (plan §4.3).
+    # a RUNNING job currently is.
     stage = models.TextField(null=True, blank=True)
     source_version = models.IntegerField(null=True, blank=True)
     error_code = models.TextField(null=True, blank=True)
@@ -172,7 +172,7 @@ class DatasetState(models.Model):
     row_counts = models.JSONField(default=dict)
     failure_count = models.IntegerField(default=0)
     # NEDEN: FAILED backoff (30 s … 10 min) must survive a worker restart, so the next
-    # allowed attempt is stored, not kept in memory (plan §4.3).
+    # allowed attempt is stored, not kept in memory.
     next_retry_at = models.DateTimeField(null=True, blank=True)
 
     objects = TenantScopedManager()
@@ -189,7 +189,7 @@ class DatasetState(models.Model):
 
 class ValidationSummary(models.Model):
     job = models.ForeignKey(SyncJob, on_delete=models.CASCADE, related_name="validation_rows")
-    # NEDEN tenant_id/loan_type repeated although job knows them: row level security (P1)
+    # NEDEN tenant_id/loan_type repeated although job knows them: row level security
     # needs a tenant column on the table itself, and it avoids a join on reads.
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="+")
     loan_type = models.TextField()

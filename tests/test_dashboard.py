@@ -1,4 +1,4 @@
-"""WP15: the web dashboard, driven like a browser does it (login, forms, redirects).
+"""The web dashboard, driven like a browser does it (login, forms, redirects).
 
 The chain is the real one: the upload goes to the simulated bank over HTTP, the worker command
 loads it, and the assertions look at the HTML the user gets.

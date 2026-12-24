@@ -1,4 +1,4 @@
-"""Read API (plan §7.3-7.5): data, profiling, job history, validation summary.
+"""Read API: data, profiling, job history, validation summary.
 
 Every view does the same three steps: tenant from the credential (403), parameter whitelist
 and values (400), then queries that start with `.for_tenant(tenant)`.
@@ -59,7 +59,7 @@ def _as_json(row: dict) -> dict:
 
 def _job_json(job: SyncJob) -> dict:
     body = {"job_id": str(job.id), **{name: getattr(job, name) for name in JOB_COLUMNS}}
-    body["timings_ms"] = job.timings  # same key as GET /api/sync/{job_id} (§7.2)
+    body["timings_ms"] = job.timings  # same key as GET /api/sync/{job_id}
     return body
 
 

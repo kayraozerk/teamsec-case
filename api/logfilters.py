@@ -1,4 +1,4 @@
-"""Log redaction (plan §5.1 L9): secrets must never reach a log line."""
+"""Log redaction: secrets must never reach a log line."""
 
 import logging
 import re

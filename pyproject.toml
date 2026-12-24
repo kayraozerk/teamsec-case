@@ -31,7 +31,7 @@ ignore = ["S101"]  # assert is how pytest works
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S105", "S106"]  # fake secrets in tests are fine
-# NEDEN: the warehouse mirrors SQL NULL semantics (plan §4.5): a missing optional text value
+# NEDEN: the warehouse mirrors SQL NULL semantics: a missing optional text value
 # is NULL, not ''. Models are data carriers; a __str__ would be dead code.
 # DJ012: ruff mistakes `unscoped = models.Manager()` for a field and wants it above `objects`.
 "adapter/models.py" = ["DJ001", "DJ008", "DJ012"]
@@ -39,7 +39,7 @@ ignore = ["S101"]  # assert is how pytest works
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings"
 testpaths = ["tests"]
-# NEDEN --disable-socket: test-fast must not depend on the network (plan §10.3).
+# NEDEN --disable-socket: test-fast must not depend on the network.
 # PostgreSQL is unaffected (libpq opens its socket in C, not via Python's socket module);
 # localhost is allowed for live_server-based tests, nothing else.
 addopts = "-ra --strict-markers --disable-socket --allow-unix-socket --allow-hosts=127.0.0.1,localhost,::1"
@@ -47,5 +47,4 @@ markers = [
     "slow: long-running tests (200 MiB files)",
     "realdata: needs the masked TeamSec CSVs under data/raw/ (skipped if absent)",
     "perf: performance measurements",
-    "rls: PostgreSQL row level security tests (P1)",
 ]

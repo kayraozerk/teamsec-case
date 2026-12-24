@@ -1,6 +1,6 @@
 """Seed data: three tenants and one ctl_dataset_state row per (tenant, loan_type).
 
-NEDEN seed in a migration: tenants live in the database, not in code (plan §1.3 MT-01). This
+NEDEN seed in a migration: tenants live in the database, not in code. This
 file is the ONLY place in the repository where the codes BANK001..003 are listed.
 """
 

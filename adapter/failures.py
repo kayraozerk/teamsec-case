@@ -1,4 +1,4 @@
-"""What a failure is called, what people see and what is logged (table in plan §4.6)."""
+"""What a failure is called, what people see and what is logged."""
 
 from __future__ import annotations
 

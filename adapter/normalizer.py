@@ -1,6 +1,6 @@
-"""Wrapper around the Rust `loan-normalizer` binary (plan §6.2, §4.6 rows 5, 8, 9).
+"""Wrapper around the Rust `loan-normalizer` binary.
 
-NEDEN no Python fallback, ever (K28): two implementations drift apart; if the binary is
+NEDEN no Python fallback, ever: two implementations drift apart; if the binary is
 missing or crashes the job fails loudly and the live data stays untouched.
 """
 

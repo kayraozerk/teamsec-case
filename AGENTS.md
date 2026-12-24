@@ -24,8 +24,8 @@ warehouse data per `(tenant_id, loan_type)`.
 7. Do not copy numbers about the real data into code or tests by hand; they come from
    `scripts/profile_real_data.py` → `tests/fixtures/expected_real.json`.
 8. Each of the critical files (`adapter/warehouse.py`, `api/auth.py`, `adapter/tenancy.py`,
-   `adapter/sync.py`, `normalize.rs`, `adapter/checks.py`) stays under ~200 lines; split it
-   otherwise. Comments starting with `NEDEN` explain *why* a decision was made — keep them.
+   `adapter/sync.py`, `normalize.rs`, `adapter/checks.py`) stays short enough to read in one
+   sitting; split it otherwise. Comments starting with `NEDEN` explain *why* a decision was made — keep them.
 9. Small PRs on `feat/...` branches, Conventional Commits, CI green before merge.
 
 ## Where things live
@@ -45,8 +45,6 @@ warehouse data per `(tenant_id, loan_type)`.
 | API filters whitelist | `api/filters.py` |
 | Dashboard | `dashboard/` |
 | The 4 task scenarios | `tests/scenarios/` |
-
-(Some files are created by later work packages; the table is the target layout.)
 
 ## Commands
 

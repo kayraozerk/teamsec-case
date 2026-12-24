@@ -1,4 +1,4 @@
-"""WP13: messy but valid data loads exactly like clean data; broken data is refused.
+"""Messy but valid data loads exactly like clean data; broken data is refused.
 
 The snapshots come from scripts/generate_large_dataset.py (small here) and are rewritten by
 scripts/make_variants.py. They take the real way: bank over HTTP -> job -> Rust -> PostgreSQL.

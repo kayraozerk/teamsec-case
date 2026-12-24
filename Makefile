@@ -1,4 +1,4 @@
-# TeamSec adapter — developer entry points (plan §10.3).
+# TeamSec adapter — developer entry points.
 # Every target is safe to run repeatedly. `make clean` only removes THIS compose project's
 # volumes (no `docker system prune`, other projects are never touched).
 

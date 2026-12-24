@@ -1,6 +1,6 @@
-"""wrapper so app_rw can refresh planner statistics after a publish.
+"""Wrapper so app_rw can refresh planner statistics after a publish.
 
-NEDEN: plan §4.4 step E runs `ANALYZE dw_fact_*` after the publish transaction. On
+NEDEN: publish() needs `ANALYZE dw_fact_*` after the publish transaction. On
 PostgreSQL 16 only the table owner may ANALYZE (the MAINTAIN privilege arrives in PG17),
 so as app_rw it would be silently skipped with a WARNING. This function runs as its owner
 (app_owner), touches only the two fact tables, and has a pinned search_path so it cannot

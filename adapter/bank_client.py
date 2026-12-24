@@ -1,4 +1,4 @@
-"""HTTP client for the external bank (plan §4.1, §4.2, §4.6 rows 1-4).
+"""HTTP client for the external bank.
 
 NEDEN: the adapter only ever talks to the bank over HTTP. Bulk transfer uses the version-pinned
 CSV snapshot (immutable, so credit and payment of one job can never mix versions); the JSON
@@ -23,7 +23,7 @@ import httpx
 from adapter.tenancy import InvalidRequest, parse_loan_type
 
 CHUNK = 1024 * 1024  # 1 MiB
-# NEDEN: plan §4.2 "3 deneme (1, 2, 4 sn)": first try + 3 retries, waiting 1, 2, 4 s before
+# NEDEN: first try + 3 retries, waiting 1, 2, 4 s before
 # each retry. No sleep after the last failure: it would only delay the FAILED result.
 RETRY_DELAYS = (1, 2, 4)
 DEFAULT_TIMEOUT = httpx.Timeout(connect=5, read=60, write=60, pool=5)
@@ -47,7 +47,7 @@ RETRY_STATUSES = (408, 429)
 
 
 class BankError(Exception):
-    """Base class; `code` is the stable job error code (plan §4.6)."""
+    """Base class; `code` is the stable job error code."""
 
     code = "BANK_UNAVAILABLE"
 
@@ -97,8 +97,8 @@ class _Retryable(Exception):
 
 
 def _malformed(detail: str) -> BankUnavailable:
-    # NEDEN BankUnavailable, not a new BANK_BAD_RESPONSE code: plan §4.6 fixes the list of job
-    # error codes, and for the job the outcome is the same (the bank gave no usable answer,
+    # NEDEN BankUnavailable, not a new BANK_BAD_RESPONSE code: for the job
+    # the outcome is the same (the bank gave no usable answer,
     # live data stays). The message keeps the difference visible. Not retried.
     return BankUnavailable(f"Malformed bank response: {detail}")
 

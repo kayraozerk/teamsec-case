@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # NEDEN multi-stage: the Rust toolchain (~1 GB) stays in the builder; the runtime image only
-# carries the loan-normalizer binary + Python. One image runs bank, web and worker (plan K01).
+# carries the loan-normalizer binary + Python. One image runs bank, web and worker.
 
 # ---------- Stage 1: Rust builder ----------
 FROM rust:1-slim AS rust-builder

@@ -1,11 +1,12 @@
-"""Create/refresh the runtime database role `app_rw` (plan §5.1 L6). Safe to run repeatedly.
+"""Create/refresh the runtime database role `app_rw`. Safe to run repeatedly.
 
 Run it as the migration owner (POSTGRES_USER, e.g. app_owner) AFTER `migrate`, because the
 grants cover the tables that exist at that moment. Tables created by later migrations are
 covered by ALTER DEFAULT PRIVILEGES.
 
 NEDEN app_rw is a separate role: if the app connected as the table owner (or a superuser),
-row level security (P1) would be silently bypassed. app_rw owns nothing and cannot bypass it.
+row level security, if it is added, would be silently bypassed. app_rw owns nothing and cannot
+bypass it.
 """
 
 import os
@@ -42,7 +43,7 @@ class Command(BaseCommand):
             database, owner = cur.fetchone()
             cur.execute(f'GRANT CONNECT, TEMPORARY ON DATABASE "{database}" TO {ROLE}')
             cur.execute(f"GRANT USAGE ON SCHEMA public TO {ROLE}")
-            # NEDEN TEMPORARY: staging uses CREATE TEMP TABLE ... ON COMMIT DROP (plan §4.4).
+            # NEDEN TEMPORARY: staging uses CREATE TEMP TABLE ... ON COMMIT DROP.
             cur.execute(
                 f"GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO {ROLE}"
             )

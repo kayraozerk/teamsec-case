@@ -29,7 +29,7 @@ def env(name: str, default: str | None = None, *, required: bool = False) -> str
 
 
 def secret_key(debug: bool) -> str:
-    """NEDEN: plan §5.1 L9 — refuse to start with a missing or placeholder key outside DEBUG."""
+    """Refuse to start with a missing or placeholder key outside DEBUG."""
     value = env("SECRET_KEY", required=True)
     if value.startswith("change-me") and not debug:
         from django.core.exceptions import ImproperlyConfigured

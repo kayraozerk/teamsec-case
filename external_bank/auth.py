@@ -1,4 +1,4 @@
-"""Per-tenant `X-Bank-Key` authentication (plan §5.1 L8).
+"""Per-tenant `X-Bank-Key` authentication.
 
 NEDEN: tenants are data, not code — the tenant list is whatever `settings.BANK_KEYS`
 (a {tenant: key} dict parsed from the BANK_KEYS env var) contains. The tenant is derived from

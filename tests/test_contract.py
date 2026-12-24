@@ -1,4 +1,4 @@
-"""WP03: the field contract (adapter/contracts/fields.toml) and the shared test vectors."""
+"""The field contract (adapter/contracts/fields.toml) and the shared test vectors."""
 
 import csv
 import json
@@ -23,8 +23,8 @@ ROOT = Path(__file__).resolve().parent.parent
 VECTORS = ROOT / "adapter" / "contracts" / "normalization_cases.csv"
 FIXTURE = ROOT / "tests" / "fixtures" / "expected_real.json"
 
-# NEDEN hardcoded: this list IS the spec — every rule id of plan §3.5 (SYS-* excluded: it is
-# an infrastructure FAILED state, not a data rule) plus N001 from plan §3.3.
+# NEDEN hardcoded: this list IS the spec — every rule id (SYS-* excluded: it is
+# an infrastructure FAILED state, not a data rule).
 PLAN_RULE_IDS = (
     "F001 F002 F003 F004 F005 F006 F007 F008 F009 F011 F012 F013 "
     "V001 V002 V004 V005 V006 V007 V008 V009 V011 V014 V016 V017 V018 V019 V020 "
@@ -90,9 +90,9 @@ def test_fields_toml_loads(contract):
 
 def test_every_rule_has_severity(contract):
     missing = sorted(set(PLAN_RULE_IDS) - set(contract.rules))
-    assert not missing, f"rules from plan §3.5 missing in fields.toml: {missing}"
+    assert not missing, f"rules missing in fields.toml: {missing}"
     extra = sorted(set(contract.rules) - set(PLAN_RULE_IDS))
-    assert not extra, f"rules not in the plan catalog: {extra}"
+    assert not extra, f"rules not in the list above: {extra}"
     assert all(r.severity in SEVERITIES for r in contract.rules.values())
     assert contract.rules["X010"].params["tolerance"] == "0.01"
 
@@ -108,7 +108,7 @@ def test_enum_keys_are_normalized_form(contract):
         for name, aliases in maps.items():
             for alias in aliases:
                 assert alias == normalize_key(alias), (name, alias)
-    # field-specific meaning of the same letter (plan §3.3)
+    # field-specific meaning of the same letter
     assert contract.enums["loan_status"]["K"] == "CLOSED"
     assert contract.enums["installment_status"]["K"] == "PAID"
 
@@ -144,7 +144,7 @@ def _warehouse_columns(table):
 def test_types_match_warehouse_columns(contract):
     loan, inst = _warehouse_columns("dw_fact_loan"), _warehouse_columns("dw_fact_installment")
     if not loan or not inst:
-        pytest.skip("warehouse tables not migrated on this branch yet (WP07)")
+        pytest.skip("warehouse tables are missing")
     expected_type = {
         "money": ("numeric", 20, 2),
         "rate": ("numeric", 14, 10),
@@ -212,7 +212,7 @@ def test_category_vectors_agree_with_maps(contract):
 
 def _fixture_or_skip():
     if not FIXTURE.exists():
-        pytest.skip("tests/fixtures/expected_real.json arrives with WP02")
+        pytest.skip("tests/fixtures/expected_real.json is missing")
     return json.loads(FIXTURE.read_text(encoding="utf-8"))
 
 
@@ -226,7 +226,7 @@ FIXTURE_RULE_KEYS = {
 
 
 def test_real_data_zero_error_rules_guard(contract):
-    """Golden rule (plan §3.4): anything the real data triggers must not be ERROR."""
+    """Golden rule: anything the real data triggers must not be ERROR."""
     data = _fixture_or_skip()
     rule_re = re.compile(r"^(F|V|N|D|X)\d{3}$")
     offenders = []

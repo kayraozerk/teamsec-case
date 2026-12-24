@@ -1,4 +1,4 @@
-"""WP10: the worker loop: scanning, claiming, retrying, stopping (plan §4.3, cards K05, K18)."""
+"""The worker loop: scanning, claiming, retrying, stopping."""
 
 import os
 import signal

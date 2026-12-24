@@ -1,4 +1,4 @@
-"""Authentication, permission and tenant extraction for the API (plan §5.1 L1/L2, K21/K22).
+"""Authentication, permission and tenant extraction for the API.
 
 Status codes, in one place:
   401  no/invalid credential          -> ApiKeyAuthentication / HasTenant (NotAuthenticated)

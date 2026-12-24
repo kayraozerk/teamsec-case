@@ -1,4 +1,4 @@
-"""WP08: 401/403/404 contract, key storage, CSRF, log redaction (plan §5.1 L1-L4, L9)."""
+"""401/403/404 contract, key storage, CSRF, log redaction."""
 
 import hmac
 import logging

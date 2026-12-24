@@ -84,8 +84,8 @@ def make_invalid(snapshot: Snapshot) -> Snapshot:
     """Same snapshot plus two ERRORs on SEPARATE rows: an impossible calendar date (N003,
     caught by Rust) and an orphan payment with a valid date (X003, caught by SQL).
 
-    NEDEN ayrı satırlar: per plan §4.4 a Rust ERROR rejects the snapshot at step C, before
-    the SQL cross-file checks (step D5) run. So only N003 is guaranteed to be reported;
+    NEDEN ayrı satırlar: a Rust ERROR rejects the snapshot before the SQL
+    cross-file checks run. So only N003 is guaranteed to be reported;
     X003 has its own dedicated test (test_validation.py::test_orphan_payment).
     """
     first_loan = snapshot.loan_ids[0]

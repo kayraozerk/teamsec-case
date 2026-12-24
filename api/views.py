@@ -8,7 +8,7 @@ from rest_framework.views import APIView
 
 @require_GET
 def health(request):
-    """Unauthenticated liveness + DB check (the only public URL, plan §7.5)."""
+    """Unauthenticated liveness + DB check (the only public URL)."""
     with connection.cursor() as cur:
         cur.execute("SELECT 1")
         cur.fetchone()

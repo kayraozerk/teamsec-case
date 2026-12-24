@@ -1,4 +1,4 @@
-"""Load and check adapter/contracts/fields.toml (plan §3.2).
+"""Load and check adapter/contracts/fields.toml.
 
 Python side of the field contract: pytest, profiling and the UI read field lists, maps and
 rule severities from here. The Rust normalizer reads the same TOML file with serde.
@@ -53,7 +53,7 @@ class ContractError(ValueError):
 
 
 def normalize_key(value: str) -> str:
-    """Category lookup key: NFKC -> trim -> Unicode upper (plan §3.3).
+    """Category lookup key: NFKC -> trim -> Unicode upper.
 
     NEDEN default (not Turkish-locale) upper: Rust's str::to_uppercase does the same, so
     both sides agree; Turkish spellings are covered by listing both forms in the map.
@@ -234,6 +234,6 @@ def load_contract(path: str | Path = DEFAULT_PATH) -> Contract:
         fields[(loan_type, "credit")] = _parse_field_list(
             f"{loan_type.lower()}.credit", section.get("credit"), raw
         )
-        # NEDEN: both loan types send the same payment-plan header (plan §3.1).
+        # NEDEN: both loan types send the same payment-plan header.
         fields[(loan_type, "payment")] = payment
     return Contract(meta=meta, rules=rules, enums=enums, bools=bools, fields=fields)

@@ -1,4 +1,4 @@
-//! Rate normalization (plan §3.3 "Oran birimi").
+//! Rate normalization.
 //!
 //! Order of decisions:
 //!   1. explicit marker wins: `18.5%` -> /100 (N004), `1850 bps` -> /10000 (N005);
@@ -7,7 +7,7 @@
 //!   3. unitless 0 < x < 1 in a percent column -> still /100, flagged N013 WARNING.
 //!
 //! NEDEN: a value is NEVER re-interpreted by looking at its size (0.9 is 0.9 %, not 90 %);
-//! the meaning of a unitless number cannot be inferred from the data (plan §3.3, A2).
+//! the meaning of a unitless number cannot be inferred from the data.
 
 use rust_decimal::Decimal;
 

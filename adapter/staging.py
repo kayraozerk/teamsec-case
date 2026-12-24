@@ -1,4 +1,4 @@
-"""Load one normalized CSV into a TEMP staging table (plan §4.4 steps D3-D4, K15)."""
+"""Load one normalized CSV into a TEMP staging table."""
 
 from __future__ import annotations
 

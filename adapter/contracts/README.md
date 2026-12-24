@@ -12,7 +12,7 @@ Every non-obvious line in `fields.toml` has a `# NEDEN:` comment with its reason
 Header: `field_type,unit_or_map,input,expected,expected_rule` (RFC 4180 quoting, UTF-8, LF).
 
 - **Independent.** Every `expected` value is derived from the rules, never copied from the
-  output of the generator or the normalizer (plan §10.1b). A new normalization rule needs at least one
+  output of the generator or the normalizer. A new normalization rule needs at least one
   new row here.
 - `field_type`: one of the contract types (`date`, `rate`, `money`, `enum`, `bool`, `int`,
   `id`, `text`).
@@ -20,7 +20,7 @@ Header: `field_type,unit_or_map,input,expected,expected_rule` (RFC 4180 quoting,
   for `enum` / `bool`; empty otherwise.
 - `expected`: the normalized value.
   - date → ISO `YYYY-MM-DD`; bool → `true` / `false`; enum → canonical value
-    (`UNKNOWN` for an unknown code, plan §3.3).
+    (`UNKNOWN` for an unknown code).
   - rate and money are compared **as Decimal values**, not as strings (`1` = `1.0000000000`).
     Money is written with scale 2 (`98940.00`).
   - empty when the row raises an ERROR (no value is written) — except enum `UNKNOWN`.

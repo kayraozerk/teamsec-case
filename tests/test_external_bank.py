@@ -1,4 +1,4 @@
-"""WP06 simulated bank: no database, offline. Settings are overridden per test so the suite
+"""Simulated bank: no database, offline. Settings are overridden per test so the suite
 runs under the default pytest settings module (config.settings)."""
 
 import io

@@ -1,4 +1,4 @@
-"""WP07: schema-level guarantees of the warehouse (plan §4.3-4.5, §5.1 L5/L6)."""
+"""Schema-level guarantees of the warehouse."""
 
 import os
 import uuid
@@ -168,7 +168,7 @@ def test_check_constraints_reject_bad_values():
 
 
 def test_composite_pk_models_read_back():
-    # NEDEN: proves Django 5.2 CompositePrimaryKey works on managed=False models (plan R3).
+    # NEDEN: proves Django 5.2 CompositePrimaryKey works on managed=False models.
     from adapter.models import DatasetState, FactLoan
 
     _insert_loan("BANK002", loan="LOAN_9")
@@ -205,7 +205,7 @@ def test_app_role_is_not_superuser(monkeypatch):
 
 
 def test_app_rw_can_refresh_fact_statistics(monkeypatch):
-    """Plan §4.4 step E: ANALYZE must really run when called as app_rw (PG16: owner only)."""
+    """ANALYZE must really run when called as app_rw (PG16: owner only)."""
     from django.core.management import call_command
 
     with connection.cursor() as cur:
