@@ -131,6 +131,9 @@ N010 = "FIX"       # known yes/no alias -> true/false
 # NEDEN: 0.9 in a percent column is read as 0.9% (never re-guessed as 90%), but flagged.
 # Real data: 0 rows.
 N013 = "WARNING"
+# NEDEN: a model chose this code, not our dictionary. It is in the list, but it can be the wrong
+# one, so people must see it.
+N014 = "WARNING"   # unknown category value mapped by the LLM (--extra-aliases)
 
 # --- date plausibility (Rust) ---
 # NEDEN: plausibility, not structure. Measured 0/0, but the rule level follows the

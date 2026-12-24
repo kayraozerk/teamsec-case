@@ -30,6 +30,7 @@ ENDPOINTS = (
     "/api/data?loan_type=RETAIL&resource=installments",
     "/api/profiling?loan_type=RETAIL",
     "/api/jobs",
+    "/api/llm-mappings",
     "/api/validation",
 )
 

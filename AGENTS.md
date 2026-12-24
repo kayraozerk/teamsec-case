@@ -40,6 +40,7 @@ warehouse data per `(tenant_id, loan_type)`.
 | Cross-file SQL rules (X001-X016) | `adapter/checks.py`, `adapter/findings.py` (report shape) |
 | Job status transitions | `adapter/jobs.py` |
 | Sync pipeline + state machine | `adapter/sync.py`, `adapter/management/commands/sync_worker.py` |
+| Optional LLM category mapping | `adapter/llm_mapper.py`, `ctl_llm_mapping`; only `build_request()` decides what is sent |
 | Tenant resolution | `adapter/tenancy.py`, `api/auth.py` |
 | Profiling metric registry | `adapter/profiling.py` |
 | API filters whitelist | `api/filters.py` |

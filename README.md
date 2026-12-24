@@ -32,7 +32,7 @@ make scenarios    # dört görev senaryosunu çalışan sistemde dener, PASS/FAI
 
 Web arayüzü ve API `http://localhost:8000`, banka `http://localhost:8001` adresindedir. Bu portlar doluysa önce `make env` çalıştırıp `.env` içindeki `WEB_PORT`, `BANK_PORT` ve `DB_HOST_PORT` (5433) değerlerini değiştirin.
 
-Arayüzde CSV çifti yüklenir, sync başlatılır; krediler, taksitler, alan profili, doğrulama sonuçları ve iş geçmişi görülür.
+Arayüzde CSV çifti yüklenir, sync başlatılır; krediler, taksitler, alan profili, doğrulama sonuçları, iş geçmişi ve AI eşlemeleri görülür.
 
 Örnek veri olmadan başlatmak ve kullanıcı eklemek için:
 
@@ -103,9 +103,29 @@ curl -H "X-API-Key: $KEY" "http://localhost:8000/api/profiling?tenant_id=BANK001
 # İş geçmişi ve doğrulama sonuçları
 curl -H "X-API-Key: $KEY" "http://localhost:8000/api/jobs?loan_type=RETAIL"
 curl -H "X-API-Key: $KEY" "http://localhost:8000/api/validation?loan_type=RETAIL"
+
+# LLM'in eşlediği kategori değerleri
+curl -H "X-API-Key: $KEY" "http://localhost:8000/api/llm-mappings"
 ```
 
 `/api/data` kredilerde numaranın bir parçasıyla aramayı da destekler: `&search=0012`. API yalnız JSON kabul eder; dosya gönderilirse `415` döner. Para ve oranlar kesinlik kaybolmasın diye metin olarak döner.
+
+## LLM destekli kategori eşleme (opsiyonel)
+
+Sözlükte olmayan bir kategori değeri (ör. `KPL`) normalde `UNKNOWN` olarak işaretlenir ve sürüm reddedilir. Bu özellik açıksa worker değerin hangi standart koda karşılık geldiğini Claude'a sorar. Açmak için `.env` dosyasına ekleyip `make up` çalıştırın:
+
+```bash
+LLM_ENABLED=true
+ANTHROPIC_API_KEY=...
+```
+
+**Dışarıya ne gidiyor?** Bankadan gelen veri olarak yalnız eşlenecek kategori değeri gider. Yanında sütun adı ve kendi sözlüğümüz (kodlar ve bilinen yazımlar) bulunur. Kredi, müşteri ve banka bilgisi gönderilmez, çünkü eşleme için gerekmez ve finansal veri dış servise çıkmamalıdır. Uzun metinler, dört haneli sayı içeren değerler (kimlik, tarih) ve bir sütunda 20'den fazla yeni değer varsa o sütunun tamamı gönderilmez. Bu denetim yazıma bakar: yanlış sütuna düşmüş tek bir kısa kelimeyi, örneğin bir adı, kategoriden ayıramaz.
+
+- **Doğrulama:** Cevap, o sütunun kod listesiyle bizim tarafta karşılaştırılır. Listede olmayan veya belirsiz cevap kabul edilmez.
+- **Fallback:** Servise ulaşılamazsa ya da cevap geçersizse değer `UNKNOWN` kalır ve `N009` hatasıyla raporlanır. Elle yeni bir sync tekrar sorar.
+- **Prompt injection:** Değer, talimatlardan ayrı bir JSON alanında ve tek başına gönderilir; modelin aracı yoktur. Kötü niyetli bir değer en fazla kendisi için listedeki yanlış bir kodu seçtirebilir.
+- **Cache ve kayıt:** Cevap banka başına bir kez alınır, `ctl_llm_mapping` tablosunda değer, kod, model ve zamanla saklanır, arayüzde **AI eşlemeleri** sekmesinde görünür. Eşlenen satırlar ayrıca `N014` uyarısıyla sayılır, çünkü model listedeki yanlış kodu da seçebilir.
+- **Testler:** LLM her testte sahtedir; ağ kapalıdır.
 
 ## Testler
 
@@ -132,4 +152,4 @@ createuser -P -d -r app_owner && createdb -O app_owner teamsec
 
 ## Durum
 
-Banka, Rust normalizer, atomik yayın, otomatik sync, REST API ve web arayüzü hazır. Dört görev senaryosu banka, worker, Rust, PostgreSQL ve API zincirinin tamamı üzerinde çalışır; `make scenarios` aynı kontrolleri Docker'da çalışan sisteme karşı yapar. 200 MiB'lık dosyaların [ölçümleri](docs/performance.md) ve [bilinen sınırlar](Architecture.md#10-bilinen-sınırlar) belgelerdedir. Opsiyonel LLM destekli normalizasyon yapılmadı; tanınmayan kategori `UNKNOWN` olarak işaretlenir ve sürüm reddedilir.
+Banka, Rust normalizer, atomik yayın, otomatik sync, REST API ve web arayüzü hazır. Dört görev senaryosu banka, worker, Rust, PostgreSQL ve API zincirinin tamamı üzerinde çalışır; `make scenarios` aynı kontrolleri Docker'da çalışan sisteme karşı yapar. 200 MiB'lık dosyaların [ölçümleri](docs/performance.md) ve [bilinen sınırlar](Architecture.md#10-bilinen-sınırlar) belgelerdedir. Opsiyonel LLM destekli normalizasyon da yapıldı, varsayılan olarak kapalıdır.

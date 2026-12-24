@@ -220,6 +220,32 @@ class ValidationSummary(models.Model):
         # NEDEN no explicit index on job: the ForeignKey already creates one on job_id.
 
 
+class LlmMapping(models.Model):
+    """Every answer of the LLM: the record of what it decided, and at the same time the cache."""
+
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="+")
+    field = models.TextField()  # CSV column, e.g. installment_status
+    value = models.TextField()  # as the contract compares it: trimmed, upper case
+    code = models.TextField(null=True)  # NULL: the model said that no code fits
+    model = models.TextField()
+    prompt_hash = models.CharField(max_length=16)
+    # The job that asked first; later jobs use this row again.
+    job = models.ForeignKey(SyncJob, null=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    objects = TenantScopedManager()
+    unscoped = models.Manager()
+
+    class Meta:
+        db_table = "ctl_llm_mapping"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "field", "value", "model", "prompt_hash"],
+                name="one_answer_per_value",
+            ),
+        ]
+
+
 # ----------------------------------------------------------------------------------------
 # Warehouse (managed = False; DDL is in migrations/0002_warehouse_tables.py)
 # ----------------------------------------------------------------------------------------

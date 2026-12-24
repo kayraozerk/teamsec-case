@@ -14,11 +14,13 @@ record_rejection() open their own durable transactions, which refuse to run insi
 
 from __future__ import annotations
 
+import json
 import logging
 import time
 from contextlib import contextmanager
 from pathlib import Path
 
+from django.conf import settings
 from django.db import connection
 
 from adapter.bank_client import BankClient, Manifest, VersionGone
@@ -27,6 +29,7 @@ from adapter.failures import describe, error_code
 from adapter.findings import rust_findings
 from adapter.job_queue import SCHEDULED, fail_job, finish_unchanged, short_transaction
 from adapter.jobs import transition
+from adapter.llm_mapper import extra_aliases
 from adapter.models import DatasetState, SyncJob, SyncStage, SyncStatus
 from adapter.normalizer import NormalizerResult, run_normalizer
 from adapter.warehouse import RejectSnapshot, StaleSnapshot, publish, record_rejection
@@ -73,11 +76,20 @@ def _process(job: SyncJob, bank: BankClient, folder: Path, timings: dict[str, in
     # C. NEDEN both files, even if the first has ERRORs: the bank gets one complete report.
     _progress(job, stage=SyncStage.NORMALIZING, timings=timings)
     with _timed(timings, "normalize"):
-        results = [_normalize(loan_type, kind, folder) for kind in KINDS]
+        results = {kind: _normalize(loan_type, kind, folder) for kind in KINDS}
+    aliases = {}
+    if settings.LLM_ENABLED:
+        with _timed(timings, "llm"):
+            aliases = extra_aliases(job, loan_type, [result.report for result in results.values()])
+    # NEDEN Rust runs again: it stays the only place that turns a cell into a value.
+    for kind, found in aliases.items():
+        with _timed(timings, "normalize"):
+            results[kind] = _normalize(loan_type, kind, folder, found)
 
-    reports = [result.report for result in results]  # [credit, payment], as publish() expects
+    # [credit, payment], as publish() expects
+    reports = [result.report for result in results.values()]
     _progress(job, stage=SyncStage.VALIDATING, timings=timings, **_engine_and_counts(reports))
-    if any(result.exit_code == 2 for result in results):
+    if any(result.exit_code == 2 for result in results.values()):
         return record_rejection(job, tenant_id, loan_type, version, rust_findings(reports))
 
     # D. NEDEN one stage for SQL checks and replace: they are one transaction, and other
@@ -132,9 +144,15 @@ def is_new(version: int, tenant_id: str, loan_type: str, trigger: str) -> bool:
     return version > done
 
 
-def _normalize(loan_type: str, kind: str, folder: Path) -> NormalizerResult:
+def _normalize(
+    loan_type: str, kind: str, folder: Path, aliases: dict | None = None
+) -> NormalizerResult:
     raw, output, report = (folder / f"{kind}.{ext}" for ext in ("raw", "csv", "json"))
-    return run_normalizer(loan_type, kind, raw, output, report)
+    if aliases is None:
+        return run_normalizer(loan_type, kind, raw, output, report)
+    extra = folder / f"{kind}.aliases.json"
+    extra.write_text(json.dumps(aliases), encoding="utf-8")
+    return run_normalizer(loan_type, kind, raw, output, report, extra_aliases=extra)
 
 
 def _engine_and_counts(reports: list[dict]) -> dict:
@@ -158,4 +176,4 @@ def _timed(timings: dict[str, int], name: str):
     try:
         yield
     finally:  # also for a step that failed: "60 s, then timeout" is worth knowing
-        timings[name] = round((time.monotonic() - start) * 1000)
+        timings[name] = timings.get(name, 0) + round((time.monotonic() - start) * 1000)

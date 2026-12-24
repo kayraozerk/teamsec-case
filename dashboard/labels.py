@@ -88,6 +88,7 @@ LABELS = {
     "N009": "Bilinmeyen kategori değeri",
     "N010": "Evet/hayır değeri standart biçime çevrildi",
     "N013": "Yüzde alanında 1'den küçük oran var",
+    "N014": "Bilinmeyen kategori değerini yapay zekâ eşledi",
     "D001": "Kredi başlangıcı ilk ödemeden sonra",
     "D002": "İlk ödeme vade sonundan sonra",
     "D005": "Taksit ödenmiş ama ödeme tarihi boş",

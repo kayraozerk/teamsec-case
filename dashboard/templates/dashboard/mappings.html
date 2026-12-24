@@ -1,0 +1,29 @@
+{% extends "dashboard/page.html" %}
+{% load dashboard_format %}
+{% block content %}
+<h1>AI eşlemeleri</h1>
+<p>Sözlükte olmayan kategori değerleri için yapay zekânın seçtiği kodlar. Bir değer bir kez sorulur, cevap iki kredi türünde de kullanılır. Yanlış bir eşleme görürseniz sistem yöneticinize bildirin.</p>
+{% if listing.results %}
+<div class="table" tabindex="0" role="region" aria-label="Eşleme tablosu">
+<table>
+  <thead><tr>
+    <th scope="col">Kaynak değer</th><th scope="col">Sütun</th><th scope="col">Atanan kod</th><th scope="col">Zaman</th><th scope="col">Model</th>
+  </tr></thead>
+  <tbody>
+  {% for row in listing.results %}
+  <tr>
+    <th scope="row"><code>{{ row.value }}</code></th>
+    <td>{{ row.field }}</td>
+    <td>{% if row.code %}{{ row.code|label }} <span class="hint">{{ row.code }}</span>{% else %}Belirsiz, eşlenmedi{% endif %}</td>
+    <td>{{ row.created_at|date:"d.m.Y H:i:s" }}</td>
+    <td>{{ row.model }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "dashboard/_pages.html" %}
+{% else %}
+<p class="nothing">{% if listing.count %}Bu sayfada kayıt yok.{% else %}Yapay zekâ henüz hiçbir değer eşlemedi.{% endif %}</p>
+{% endif %}
+{% endblock %}

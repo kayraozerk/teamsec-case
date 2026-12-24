@@ -28,6 +28,7 @@ READ_URLS = (
     "/api/data?loan_type=RETAIL&resource=installments",
     "/api/profiling?loan_type=RETAIL",
     "/api/jobs?loan_type=RETAIL",
+    "/api/llm-mappings?page=1",
     "/api/validation?loan_type=RETAIL",
 )
 PUBLIC = {"health"}  # needs no credential

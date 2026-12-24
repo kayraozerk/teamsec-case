@@ -9,6 +9,7 @@ import argparse
 import json
 import os
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 from scripts.demo_data import invented_snapshot, split_masked_files
@@ -92,10 +93,13 @@ def show(stack: Stack, bank: str, loan_type: str, what: str) -> None:
 
 
 def write_files_to_try() -> None:
-    """Two CSV pairs for the upload page: a good one and one with errors."""
+    """CSV pairs for the upload page: a good one, one with errors, one with an unknown category."""
     good = invented_snapshot("try-it", "RETAIL", 500)
     TRY_IT.mkdir(parents=True, exist_ok=True)
-    for name, data in (("gecerli", good), ("hatali", make_invalid(good))):
+    # NEDEN KPL: the task's example of a spelling that only the optional LLM can map.
+    unknown = replace(good, payment=good.payment.replace(b";K;", b";KPL;"))
+    pairs = {"gecerli": good, "hatali": make_invalid(good), "kisaltma": unknown}
+    for name, data in pairs.items():
         (TRY_IT / f"{name}_credit.csv").write_bytes(data.credit)
         (TRY_IT / f"{name}_payment.csv").write_bytes(data.payment)
 
@@ -123,8 +127,10 @@ Deneyin:
      dosyalarını yükleyip senkronize edin. Eski veri tamamen değişir (500 kredi).
   3. Aynı yerden hatali_credit.csv ve hatali_payment.csv yükleyin. İş reddedilir,
      500 kredi yerinde kalır; nedeni Doğrulama sekmesindedir.
-  4. Çıkıp BANK002 ile girin: yalnız o bankanın verisi görünür.
-  5. Dört görev senaryosu: make scenarios""")
+  4. kisaltma_*.csv dosyalarında ödenmiş taksitler "KPL" yazar. LLM kapalıyken sürüm
+     reddedilir; açıkken eşlenir ve AI eşlemeleri sekmesinde görünür (README).
+  5. Çıkıp BANK002 ile girin: yalnız o bankanın verisi görünür.
+  6. Dört görev senaryosu: make scenarios""")
 
 
 def main() -> None:
