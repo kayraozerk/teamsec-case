@@ -95,7 +95,9 @@ def run(harness, checks=CHECKS) -> int:
             check(harness)
         except Exception as exc:  # NEDEN all: a wrong answer can also end in a KeyError
             place = traceback.extract_tb(exc.__traceback__)[:2][-1]  # the line in the scenario
-            problem = f"satır {place.lineno}: {place.line}\n         {type(exc).__name__}: {exc}"
+            problem = f"satır {place.lineno}: {place.line}"
+            if str(exc):  # a plain assert has no text; its line already says what was expected
+                problem += f"\n         {type(exc).__name__}: {exc}"
             failed += 1
         verdict = "FAIL" if problem else "PASS"
         print(f"{verdict}  {number}  {check.__doc__}  ({time.monotonic() - start:.1f} sn)")
