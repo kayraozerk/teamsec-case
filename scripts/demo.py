@@ -112,9 +112,8 @@ def print_guide(stack: Stack, users: dict, is_new: bool) -> None:
         print(f"\nParola ve anahtarlar bir daha gösterilmez; kopyaları {path} dosyasında.")
     else:
         print(f"\nKullanıcılar önceden oluşturulmuştu; parola ve anahtarları {path} dosyasında.")
-        print(
-            "Yenilerini üretmek için dosyayı silip 'make demo' komutunu tekrarlayın; eskiler geçersiz olur."
-        )
+        print("Yenilerini üretmek için dosyayı silip 'make demo' komutunu tekrarlayın;")
+        print("eskiler geçersiz olur.")
     folder = TRY_IT.relative_to(ROOT)
     print(f"""
 Deneyin:
