@@ -1,17 +1,17 @@
-"""LLM category mapping. The LLM is always a fake: the SDK's HTTP transport is replaced, so the
+"""LLM category mapping. The LLM is always a fake: the HTTP transport is replaced, so the
 real request is built and checked, but nothing leaves the test process."""
 
 import json
 import time
 
-import anthropic
-import httpx2
+import httpx
 import pytest
 from django.conf import settings as django_settings
 from django.contrib.auth.models import User
 from rest_framework.test import APIClient
 
 from adapter import llm_mapper
+from adapter.contract import load_contract
 from adapter.keys import generate_api_key
 from adapter.models import FactInstallment, LlmMapping, SyncStatus, Tenant, UserTenant
 from adapter.normalizer import run_normalizer
@@ -39,42 +39,27 @@ class FakeLlm:
     def __call__(self, request):
         body = json.loads(request.content)
         self.requests.append(body)
-        return self.respond(json.loads(body["messages"][0]["content"])["value"])
+        return self.respond(json.loads(body["messages"][1]["content"])["value"])
 
     def answer(self, value):
-        return reply(json.dumps({"code": self.codes[value]}))
+        return reply(json.dumps({"meaning": "m", "code": self.codes[value]}))
 
     def client(self):
-        http = anthropic.DefaultHttpxClient(transport=httpx2.MockTransport(self))
-        return anthropic.Anthropic(api_key="test-key", http_client=http, max_retries=0)
+        return httpx.Client(base_url="http://llm.test/v1", transport=httpx.MockTransport(self))
 
     @property
     def asked(self):
-        return [json.loads(r["messages"][0]["content"])["value"] for r in self.requests]
+        return [json.loads(r["messages"][1]["content"])["value"] for r in self.requests]
 
 
-def reply(text, stop_reason="end_turn"):
-    message = {
-        "id": "msg_1",
-        "type": "message",
-        "role": "assistant",
-        "model": "fake",
-        # A real answer can start with a thinking block.
-        "content": [
-            {"type": "thinking", "thinking": "", "signature": "s"},
-            {"type": "text", "text": text},
-        ],
-        "stop_reason": stop_reason,
-        "stop_sequence": None,
-        "usage": {"input_tokens": 1, "output_tokens": 1},
-    }
-    return httpx2.Response(200, json=message)
+def reply(text, stop="stop"):
+    message = {"role": "assistant", "content": text}
+    return httpx.Response(200, json={"choices": [{"finish_reason": stop, "message": message}]})
 
 
 @pytest.fixture
 def llm(monkeypatch, settings):
     settings.LLM_ENABLED = True
-    settings.ANTHROPIC_API_KEY = "test-key"
     fake = FakeLlm()
     monkeypatch.setattr(llm_mapper, "_client", fake.client)
     return fake
@@ -157,9 +142,10 @@ def test_unclear_answer_is_not_accepted_but_remembered(llm):
 def test_a_changed_model_is_asked_again(llm, settings):
     llm.codes = {"KPL": "PAID"}
     sync(snapshot_with("KPL"))
+    first_model = settings.LLM_MODEL
     settings.LLM_MODEL = "another-model"
     sync(snapshot_with("KPL"), version=2)
-    assert [r["model"] for r in llm.requests] == ["claude-haiku-5-5", "another-model"]
+    assert [r["model"] for r in llm.requests] == [first_model, "another-model"]
 
 
 def test_a_changed_dictionary_is_asked_again(llm, monkeypatch):
@@ -175,29 +161,28 @@ def test_a_changed_dictionary_is_asked_again(llm, monkeypatch):
 
 
 def _unreachable(value):
-    raise httpx2.ConnectError("no route")
+    raise httpx.ConnectError("no route")
 
 
 BAD_ANSWERS = {
     "unreachable": _unreachable,
-    "timeout": lambda value: (_ for _ in ()).throw(httpx2.ReadTimeout("slow")),
-    "server error": lambda value: httpx2.Response(500, json={"error": {"message": "x"}}),
-    "bad key": lambda value: httpx2.Response(401, json={"error": {"message": "x"}}),
+    "timeout": lambda value: (_ for _ in ()).throw(httpx.ReadTimeout("slow")),
+    "server error": lambda value: httpx.Response(500, json={"error": {"message": "x"}}),
+    "bad key": lambda value: httpx.Response(401, json={"error": {"message": "x"}}),
     "not in the list": lambda value: reply('{"code": "DELETED"}'),
     "code of another field": lambda value: reply('{"code": "CLOSED"}'),
     "list instead of code": lambda value: reply('{"code": ["PAID"]}'),
     "no JSON": lambda value: reply("PAID"),
     "wrong JSON": lambda value: reply('["PAID"]'),
-    "cut off": lambda value: reply('{"code": "PAID"}', stop_reason="max_tokens"),
-    "web page": lambda value: httpx2.Response(200, html="<h1>Login</h1>"),
-    "broken JSON body": lambda value: httpx2.Response(
+    "cut off": lambda value: reply('{"code": "PAID"}', stop="length"),
+    "web page": lambda value: httpx.Response(200, html="<h1>Login</h1>"),
+    "broken JSON body": lambda value: httpx.Response(
         200, content=b'{"id": ', headers={"content-type": "application/json"}
     ),
-    "empty body": lambda value: httpx2.Response(200),
-    "a list": lambda value: httpx2.Response(200, json=[]),
-    "no content": lambda value: httpx2.Response(200, json={"content": None}),
+    "empty body": lambda value: httpx.Response(200),
+    "a list": lambda value: httpx.Response(200, json=[]),
+    "no content": lambda value: httpx.Response(200, json={"choices": None}),
     "no text": lambda value: reply(None),
-    "refused": lambda value: reply('{"code": "PAID"}', stop_reason="refusal"),
 }
 
 
@@ -217,11 +202,16 @@ def test_an_unreachable_service_is_tried_only_once_per_column(llm):
     assert len(llm.requests) == 1
 
 
-def test_the_real_client_never_sleeps_before_a_retry(settings):
-    """A rate limit may ask for an hour of patience; the only worker must not wait for that."""
-    settings.ANTHROPIC_API_KEY = "test-key"
+def test_client_has_a_timeout_and_sends_a_key_only_if_there_is_one(settings):
+    settings.LLM_BASE_URL = "http://llm.test/v1"
     client = llm_mapper._client()
-    assert (client.max_retries, client.timeout) == (0, llm_mapper.TIMEOUT_SECONDS)
+    assert client.timeout == httpx.Timeout(llm_mapper.TIMEOUT_SECONDS)
+    assert str(client.build_request("POST", "chat/completions").url).startswith(
+        "http://llm.test/v1/chat"
+    )
+    assert "Authorization" not in client.headers
+    settings.LLM_API_KEY = "abc"
+    assert llm_mapper._client().headers["Authorization"] == "Bearer abc"
 
 
 def test_all_questions_of_a_job_share_one_time_limit(llm, monkeypatch):
@@ -245,10 +235,10 @@ def test_nothing_is_sent_for_a_file_that_is_rejected_anyway(llm):
     assert llm.requests == []
 
 
-def test_without_a_key_nothing_is_sent(llm, settings):
-    settings.ANTHROPIC_API_KEY = ""
-    assert_rejected_as_unknown(sync(snapshot_with("KPL")), "KPL")
-    assert llm.requests == []
+def test_every_code_is_explained_to_the_model():
+    contract = load_contract()
+    explained = {name: set(codes) for name, codes in llm_mapper.MEANINGS.items()}
+    assert explained == {name: set(m.values()) for name, m in contract.enums.items()}
 
 
 def test_partly_mapped_file_is_still_rejected(llm):
@@ -266,10 +256,14 @@ def test_only_the_value_and_our_own_dictionary_are_sent(llm):
     snapshot = snapshot_with("KPL")
     sync(snapshot)
     body = llm.requests[0]
-    assert set(body) == {"model", "max_tokens", "system", "messages", "output_config"}
-    assert body["messages"] == [{"role": "user", "content": '{"value": "KPL"}'}]
-    allowed = body["output_config"]["format"]["schema"]["properties"]["code"]["enum"]
-    assert sorted(allowed) == ["OPEN", "PAID", "UNCLEAR"]
+    assert set(body) == {"model", "temperature", "max_tokens", "messages", "response_format"}
+    system, user = body["messages"]
+    assert user == {"role": "user", "content": '{"value": "KPL"}'}
+    contract = load_contract()
+    [field] = [f for f in contract.fields_for("RETAIL", "payment") if f.name == FIELD]
+    assert system == {"role": "system", "content": llm_mapper.build_prompt(contract, field)[0]}
+    schema = body["response_format"]["json_schema"]["schema"]
+    assert sorted(schema["properties"]["code"]["enum"]) == ["OPEN", "PAID", "UNCLEAR"]
     sent = json.dumps(body)
     for private in ("BANK001", *snapshot.loan_ids):
         assert private not in sent

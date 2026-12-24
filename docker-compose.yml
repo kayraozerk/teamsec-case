@@ -14,7 +14,7 @@ x-app: &app
     BANK_STORAGE: /data/bank
     LOAN_NORMALIZER_BIN: /usr/local/bin/loan-normalizer
     # NEDEN empty: only the worker asks the LLM, so only the worker gets the key.
-    ANTHROPIC_API_KEY: ""
+    LLM_API_KEY: ""
 
 services:
   db:
@@ -91,10 +91,13 @@ services:
     environment:
       <<: *app-env
       POSTGRES_PASSWORD: ""
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      # NEDEN not LLM_BASE_URL from .env: "localhost" would be the container itself.
+      LLM_BASE_URL: ${LLM_DOCKER_URL:-http://host.docker.internal:8091/v1}
       APP_DB_USER: app_rw
       APP_DB_PASSWORD: ${APP_RW_PASSWORD:?set APP_RW_PASSWORD in .env}
     command: ["python", "manage.py", "sync_worker", "--interval", "30"]
+    extra_hosts: ["host.docker.internal:host-gateway"]  # Linux does not know this name by itself
     # NEDEN: the worker exits on purpose if another worker holds the lock; it then has to come
     # back by itself, as after a crash.
     restart: unless-stopped
