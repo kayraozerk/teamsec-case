@@ -120,7 +120,7 @@ make llm          # Qwen3 4B modelini başlatır (Apple işlemcili Mac; ilk sefe
 make up
 ```
 
-OpenAI chat API'sini konuşan başka bir sunucu (Ollama, LM Studio veya bir bulut servisi) için `.env` içindeki `LLM_DOCKER_URL`, `LLM_MODEL` ve gerekiyorsa `LLM_API_KEY` değiştirilir. Yalnız yukarıdaki kurulum denendi.
+OpenAI chat API'sini konuşan başka bir sunucu (Ollama, LM Studio veya bir bulut servisi) için `.env` içindeki `LLM_DOCKER_URL` (Docker içinden görünen adres), `LLM_BASE_URL` (aynı sunucunun bilgisayardan görünen adresi, `make llm-check` için), `LLM_MODEL` ve gerekiyorsa `LLM_API_KEY` değiştirilir. Ortamdaki proxy ayarları kullanılmaz. Yalnız yukarıdaki kurulum denendi.
 
 **Modele ne gidiyor?** Bankadan gelen veri olarak yalnız eşlenecek kategori değeri gider. Yanında sütun adı ve kendi sözlüğümüz (kodlar, anlamları ve bilinen yazımlar) bulunur. Kredi, müşteri ve banka bilgisi gönderilmez, çünkü eşleme için gerekmez. Yerel modelle bu değer de bilgisayardan çıkmaz. Adres bir dış servisi gösterebileceği için aşağıdaki kurallar her durumda geçerlidir. Şunlar hiç gönderilmez:
 

@@ -15,6 +15,7 @@ TENANTS = import_module("adapter.migrations.0003_seed_tenants").TENANTS
 def _no_llm(settings):
     """NEDEN: a developer's .env may switch the LLM on; tests must not call it."""
     settings.LLM_ENABLED = False
+    settings.LLM_API_KEY = ""
 
 
 def _seed():

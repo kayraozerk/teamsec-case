@@ -203,7 +203,7 @@ def _checked(text: str, codes: list[str]) -> str | None:
     here and not by a model."""
     try:
         code = json.loads(text)["code"]
-    except (ValueError, KeyError, TypeError):
+    except (ValueError, KeyError, TypeError, RecursionError):
         raise LlmUnavailable("answer is not in the asked format") from None
     if code == UNCLEAR:
         return None
@@ -216,4 +216,9 @@ def _client() -> httpx.Client:
     # NEDEN no retries: the next sync started by hand asks again.
     key = settings.LLM_API_KEY  # a local server needs none
     headers = {"Authorization": f"Bearer {key}"} if key else {}
-    return httpx.Client(base_url=settings.LLM_BASE_URL, headers=headers, timeout=TIMEOUT_SECONDS)
+    return httpx.Client(
+        base_url=settings.LLM_BASE_URL,
+        headers=headers,
+        timeout=TIMEOUT_SECONDS,
+        trust_env=False,  # NEDEN: a proxy from the environment would see the values
+    )

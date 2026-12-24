@@ -168,6 +168,10 @@ BAD_ANSWERS = {
     "unreachable": _unreachable,
     "timeout": lambda value: (_ for _ in ()).throw(httpx.ReadTimeout("slow")),
     "server error": lambda value: httpx.Response(500, json={"error": {"message": "x"}}),
+    "server error with an answer": lambda value: httpx.Response(
+        500, json=reply('{"code": "PAID"}').json()
+    ),
+    "endless nesting": lambda value: reply("[" * 200_000),
     "bad key": lambda value: httpx.Response(401, json={"error": {"message": "x"}}),
     "not in the list": lambda value: reply('{"code": "DELETED"}'),
     "code of another field": lambda value: reply('{"code": "CLOSED"}'),
@@ -210,6 +214,7 @@ def test_client_has_a_timeout_and_sends_a_key_only_if_there_is_one(settings):
         "http://llm.test/v1/chat"
     )
     assert "Authorization" not in client.headers
+    assert client.trust_env is False
     settings.LLM_API_KEY = "abc"
     assert llm_mapper._client().headers["Authorization"] == "Bearer abc"
 
