@@ -54,3 +54,12 @@
 - **Çalışan sistemde kontrol:** `make scenarios`, dört görev senaryosunu Docker'daki sisteme karşı HTTP üzerinden dener.
 - **Bağımsız inceleme:** Kod, onu yazmayan bir ajan tarafından, kritik parçalarda ikinci bir modelle de incelenir.
 - **CI:** Her PR'da ruff, pytest, rustfmt, clippy ve `cargo test` çalışır.
+
+## 5. Kendi değerlendirmem
+
+Bu projede çalışma düzenini ve aşağıdaki kararları ben belirledim.
+
+- **Çalışma düzeni:** Claude ve Codex'i birlikte kullandım. Her iş ayrı dalda ve PR'da ilerlesin, yazılanı başka bir ajan ya da model denetlesin, CI yeşil olmadan birleştirme olmasın istedim.
+- **LLM bölümü:** Ek puanlık bu bölümün de yapılmasını istedim. Dış bir API anahtarı yerine yerelde çalışan Qwen3 modelini seçtim; böylece kategori değeri bilgisayardan çıkmıyor.
+- **Birimi belirsiz oranlar:** Yüzde sütununda `0.9` gibi birimsiz bir değer gelince dosyanın reddedilmemesine karar verdim. Değer yüzde olarak okunuyor (%0,9) ve `N013` uyarısı veriliyor. Banka aslında %90 demek istediyse sonuç yanlış olur, uyarı bu yüzden önemli.
+- **Çıkardığım ders:** 3. bölümdeki önerilerin çoğu ilk bakışta makul duruyor. Hatalar, kurallar gerçek veride sayılınca veya kod başka bir ajan tarafından incelenip denenince ortaya çıktı. Bu yüzden AI çıktısını denetlenmeden doğru saymamak gerekiyor.
